@@ -1,13 +1,3 @@
----
-title: Coping Corner
-emoji: 🃏
-colorFrom: green
-colorTo: yellow
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 <div align="center">
 
 <picture>
@@ -86,8 +76,9 @@ Permainan kartu klasik untuk **3+ pemain** di mana layar laptop menjadi meja uta
 
 ## Demo Publik
 
-- **Hub + Detektif Second Account (statis):** live di https://coping-corner.vercel.app (Vercel, root directory `dist`). Detektif langsung bisa dimainkan dari browser.
-- **Kartu 24 Multiplayer:** butuh server WebSocket persisten, jadi tidak bisa di Vercel. Server-nya disiapkan untuk **Hugging Face Spaces** (Docker SDK, gratis tanpa kartu kredit): `Dockerfile` di root menjalankan server di port 7860, dan workflow `.github/workflows/sync-to-hf.yml` menyinkronkan repo ini ke Space setiap push ke `main`. Sekali setup: buat akun Hugging Face, buat Space baru (SDK: Docker, hardware CPU basic gratis), buat access token write, lalu di GitHub repo ini isi secret `HF_TOKEN` dan variable `HF_SPACE_ID` (format `username/nama-space`) di Settings > Secrets and variables > Actions. Setelah itu deploy berjalan otomatis tiap push. QR buzzer otomatis mengarah ke URL Space lewat `SPACE_HOST`. Space gratis tidur setelah sekitar 48 jam tanpa trafik, pemain pertama mungkin menunggu server bangun.
+- **Online penuh (hub + Detektif + Kartu 24 multiplayer):** disiapkan untuk **Cloudflare Workers + Durable Objects** (gratis, tanpa kartu kredit) di folder [`cloudflare/`](cloudflare/). Worker menyajikan bundle statis `dist/` dan setiap room Kartu 24 berjalan di satu Durable Object per kode room, memakai logika room yang sama persis dengan server lokal ([`server/room.ts`](server/room.ts)): token host rahasia, maks 12 pemain, timer server-authoritative, aturan penekan terakhir menunjuk. Deploy sekali: `npx wrangler login` lalu `npm run deploy:cf` — URL-nya `https://coping-corner.<subdomain>.workers.dev` dan QR buzzer otomatis mengarah ke sana. Agar auto-deploy tiap push ke `main`, hubungkan repo ini di dashboard Cloudflare (Workers & Pages > coping-corner > Settings > Build / Workers Builds) dengan build command `npm run build` dan deploy command `npx wrangler deploy -c cloudflare/wrangler.toml`.
+- **Hub + Detektif statis:** juga live di https://coping-corner.vercel.app (Vercel, root directory `dist`). Di sana Kartu 24 multiplayer tidak jalan karena Vercel tidak menjalankan server WebSocket; pakai URL Cloudflare untuk main online.
+- **Expo offline tetap jalan seperti biasa:** `npm run expo` di laptop booth (server Node lokal + Cloudflare Quick Tunnel), tanpa internet pun LAN tetap bisa.
 
 ## Cara Menjalankan
 

@@ -140,7 +140,7 @@ export interface StartedServer {
 export async function startServer({
   port = 3000,
   host = '0.0.0.0',
-  publicUrl = process.env.PUBLIC_URL || (process.env.SPACE_HOST ? `https://${process.env.SPACE_HOST}` : null),
+  publicUrl = process.env.PUBLIC_URL || null,
   tunnel = false,
   testMode = process.env.GAME24_TEST_MODE === '1',
 }: StartServerOptions = {}): Promise<StartedServer> {
@@ -183,6 +183,13 @@ export async function startServer({
       }
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(rooms._buildState(room, { role: 'test', playerId: null })));
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/rooms') {
+      const room = rooms.createRoom();
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ roomCode: room.code, hostToken: room.hostToken }));
       return;
     }
 
@@ -289,7 +296,7 @@ const isMain = entryPoint !== undefined && import.meta.url === pathToFileURL(ent
 if (isMain) {
   const args = process.argv.slice(2);
   let port = Number(process.env.PORT || 3000);
-  let publicUrl = process.env.PUBLIC_URL || (process.env.SPACE_HOST ? `https://${process.env.SPACE_HOST}` : null);
+  let publicUrl = process.env.PUBLIC_URL || null;
   let tunnel = false;
 
   for (let i = 0; i < args.length; i++) {

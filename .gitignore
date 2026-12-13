@@ -7,3 +7,6 @@ logo/concepts/
 .env
 .DS_Store
 Thumbs.db
+
+.wrangler/
+cloudflare/.wrangler/

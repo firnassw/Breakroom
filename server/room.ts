@@ -1,6 +1,5 @@
 // Authoritative Game Kartu 24 multiplayer room manager.
 // Reuses the verified pure game engine, solver, and safe formula parser.
-import crypto from 'node:crypto';
 import { dealSolvable } from '../game24/src/solver.ts';
 import { checkFormula } from '../game24/src/parser.ts';
 import { BOT_PROFILES, pickBotTarget, decideBotFormula } from '../game24/src/bots.ts';
@@ -18,7 +17,19 @@ import {
   resolveExplanation,
   winner,
 } from '../game24/src/engine.ts';
-import type { WsClient } from './ws.ts';
+/**
+ * Transport-agnostic socket the room logic talks to. The Node expo server
+ * adapts its RFC 6455 client (server/ws.ts) and the Cloudflare Durable
+ * Object adapts a Workers WebSocket; both satisfy this shape.
+ */
+export interface RoomSocket {
+  on(event: 'message', listener: (raw: string) => void): unknown;
+  on(event: 'close', listener: () => void): unknown;
+  send(payload: unknown): void;
+  close(code?: number, reason?: string): void;
+}
+type WsClient = RoomSocket;
+type TimerHandle = ReturnType<typeof setInterval>;
 
 export type RoomPhase = 'lobby' | 'buzz' | 'order' | 'explain' | 'result' | 'over';
 
@@ -68,10 +79,10 @@ export interface Room {
   roundStartedAt: number;
   simElapsedMs: number;
   explainStartedAt: number;
-  buzzTimer: NodeJS.Timeout | null;
-  explainTimer: NodeJS.Timeout | null;
+  buzzTimer: TimerHandle | null;
+  explainTimer: TimerHandle | null;
   botPlan: Map<number, number | null>;
-  botTimers: NodeJS.Timeout[];
+  botTimers: TimerHandle[];
   draftFormula: string;
   lastResult: RoundResult | null;
 }
@@ -148,6 +159,8 @@ interface FormulaResult {
 export interface RoomManagerOptions {
   getDefaultBaseUrl?: () => string;
   testMode?: boolean;
+  /** Skip the periodic cleanup interval (Durable Object uses alarms). */
+  disableCleanupTimer?: boolean;
 }
 
 export const EXPLAIN_MS = 45000;
@@ -156,23 +169,30 @@ export const ROOM_IDLE_TTL_MS = 10 * 60 * 1000;
 export const ROOM_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-function makeRoomCode(): string {
+export function makeRoomCode(): string {
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
   let out = '';
-  for (let i = 0; i < 4; i++) {
-    out += CODE_CHARS.charAt(crypto.randomInt(CODE_CHARS.length));
-  }
+  for (const b of bytes) out += CODE_CHARS.charAt(b % CODE_CHARS.length);
   return out;
 }
 
 function makeHostToken(): string {
-  return crypto.randomBytes(32).toString('base64url');
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 function hostTokenMatches(expected: string | null | undefined, provided: unknown): boolean {
   if (!expected || !provided) return false;
-  const a = Buffer.from(String(expected));
-  const b = Buffer.from(String(provided));
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  const a = String(expected);
+  const b = String(provided);
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
 function makeUniqueName(baseName: unknown, roster: RosterEntry[], ignoreToken: string | null = null): string {
@@ -200,17 +220,19 @@ export class RoomManager {
   autoTunnelUrl: string | null;
   testMode: boolean;
   socketMeta: WeakMap<WsClient, SocketMeta>;
-  cleanupTimer: NodeJS.Timeout;
+  cleanupTimer: TimerHandle;
 
-  constructor({ getDefaultBaseUrl, testMode = false }: RoomManagerOptions = {}) {
+  constructor({ getDefaultBaseUrl, testMode = false, disableCleanupTimer = false }: RoomManagerOptions = {}) {
     this.rooms = new Map();
     this.getDefaultBaseUrl = getDefaultBaseUrl || (() => 'http://127.0.0.1:3000');
     this.customPublicUrl = null;
     this.autoTunnelUrl = null;
     this.testMode = Boolean(testMode);
     this.socketMeta = new WeakMap();
-    this.cleanupTimer = setInterval(() => this.cleanupRooms(), 60 * 1000);
-    this.cleanupTimer.unref?.();
+    this.cleanupTimer = disableCleanupTimer
+      ? (0 as unknown as TimerHandle)
+      : setInterval(() => this.cleanupRooms(), 60 * 1000);
+    (this.cleanupTimer as { unref?: () => void }).unref?.();
   }
 
   setPublicUrl(url: string | null): void {
@@ -237,7 +259,7 @@ export class RoomManager {
 
   createRoom(requestedCode: string | null = null): Room {
     let code = requestedCode ? String(requestedCode).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : '';
-    if (!code || this.rooms.has(code)) {
+    if (!code) {
       do {
         code = makeRoomCode();
       } while (this.rooms.has(code));
@@ -336,7 +358,7 @@ export class RoomManager {
       room.botTimers = room.botTimers.filter((id) => id !== tid);
       fn();
     }, delayMs);
-    tid.unref?.();
+    (tid as { unref?: () => void }).unref?.();
     room.botTimers.push(tid);
   }
 
@@ -514,7 +536,7 @@ export class RoomManager {
         this._broadcastTimer(room);
       }
     }, 150);
-    room.buzzTimer.unref?.();
+    (room.buzzTimer as { unref?: () => void }).unref?.();
   }
 
   _endBuzzPhase(room: Room): void {
@@ -558,7 +580,7 @@ export class RoomManager {
         this._broadcastTimer(room);
       }
     }, 150);
-    room.explainTimer.unref?.();
+    (room.explainTimer as { unref?: () => void }).unref?.();
     this._maybeScheduleBotExplain(room);
   }
 
@@ -607,7 +629,14 @@ export class RoomManager {
         const reqCode = msg.roomCode ? String(msg.roomCode).toUpperCase() : '';
         const existing = reqCode ? this.rooms.get(reqCode) : null;
         let room: Room;
-        if (existing && existing.phase !== 'over') {
+        if (existing && existing.phase === 'over') {
+          if (!hostTokenMatches(existing.hostToken, msg.hostToken)) {
+            this._send(ws, { type: 'error_msg', code: 'HOST_AUTH', message: 'Token host tidak valid untuk room ini.' });
+            return;
+          }
+          this._clearTimers(existing);
+          room = this.createRoom(existing.code);
+        } else if (existing) {
           // Reconnecting to an existing room requires the secret host token
           // issued to the first host connection. The room code alone (which
           // is printed in the QR join URL) is not enough.
