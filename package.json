@@ -7,7 +7,7 @@
     "build": "node build.mjs",
     "start": "node server/index.js",
     "expo": "node server/index.js --tunnel",
-    "test": "node tests/qr.test.mjs && node tests/logic.test.mjs && node tests/game24.logic.test.mjs"
+    "test": "node tests/qr.test.mjs && node tests/logic.test.mjs && node tests/game24.logic.test.mjs && node tests/room.auth.test.mjs"
   },
   "keywords": [],
   "author": "",
@@ -16,7 +16,6 @@
   "devDependencies": {
     "esbuild": "^0.28.2",
     "playwright-core": "^1.65.2",
-    "sharp": "^0.35.6",
     "three": "^0.187.0"
   }
 }

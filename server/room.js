@@ -20,6 +20,9 @@ import {
 } from '../game24/src/engine.js';
 
 export const EXPLAIN_MS = 45000;
+export const MAX_PLAYERS_PER_ROOM = 12;
+export const ROOM_IDLE_TTL_MS = 10 * 60 * 1000;
+export const ROOM_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function makeRoomCode() {
@@ -28,6 +31,17 @@ function makeRoomCode() {
     out += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)];
   }
   return out;
+}
+
+function makeHostToken() {
+  return crypto.randomBytes(32).toString('base64url');
+}
+
+function hostTokenMatches(expected, provided) {
+  if (!expected || !provided) return false;
+  const a = Buffer.from(String(expected));
+  const b = Buffer.from(String(provided));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 function makeUniqueName(baseName, roster, ignoreToken = null) {
@@ -56,6 +70,8 @@ export class RoomManager {
     this.autoTunnelUrl = null;
     this.testMode = Boolean(testMode);
     this.socketMeta = new WeakMap();
+    this.cleanupTimer = setInterval(() => this.cleanupRooms(), 60 * 1000);
+    this.cleanupTimer.unref?.();
   }
 
   setPublicUrl(url) {
@@ -87,8 +103,12 @@ export class RoomManager {
         code = makeRoomCode();
       } while (this.rooms.has(code));
     }
+    const now = Date.now();
     const room = {
       code,
+      hostToken: makeHostToken(),
+      createdAt: now,
+      lastActivityAt: now,
       phase: 'lobby', // lobby | buzz | order | explain | result | over
       roster: [], // [{ token, name, connected, isHostPlayer, isBot, profile, ws }]
       hostSockets: new Set(),
@@ -108,6 +128,26 @@ export class RoomManager {
     return room;
   }
 
+  _touch(room) {
+    room.lastActivityAt = Date.now();
+  }
+
+  cleanupRooms(now = Date.now()) {
+    let removed = 0;
+    for (const [code, room] of this.rooms) {
+      const hasHost = room.hostSockets.size > 0;
+      const hasConnectedPlayer = room.roster.some((r) => r.connected && !r.isBot);
+      const idleExpired = now - room.lastActivityAt > ROOM_IDLE_TTL_MS;
+      const tooOld = now - room.createdAt > ROOM_MAX_AGE_MS;
+      if ((!hasHost && !hasConnectedPlayer && idleExpired) || (tooOld && !hasHost && !hasConnectedPlayer)) {
+        this._clearTimers(room);
+        this.rooms.delete(code);
+        removed++;
+      }
+    }
+    return removed;
+  }
+
   attachClient(ws) {
     ws.on('message', (raw) => {
       let msg;
@@ -125,6 +165,7 @@ export class RoomManager {
       if (!meta) return;
       const room = this.rooms.get(meta.roomCode);
       if (!room) return;
+      this._touch(room);
       if (meta.role === 'host') {
         room.hostSockets.delete(ws);
       } else if (meta.role === 'player') {
@@ -418,9 +459,28 @@ export class RoomManager {
       case 'host_init': {
         const reqCode = msg.roomCode ? String(msg.roomCode).toUpperCase() : '';
         const existing = reqCode ? this.rooms.get(reqCode) : null;
-        const room = existing && existing.phase !== 'over' ? existing : this.createRoom();
+        let room;
+        if (existing && existing.phase !== 'over') {
+          // Reconnecting to an existing room requires the secret host token
+          // issued to the first host connection. The room code alone (which
+          // is printed in the QR join URL) is not enough.
+          if (!hostTokenMatches(existing.hostToken, msg.hostToken)) {
+            this._send(ws, {
+              type: 'error_msg',
+              code: 'HOST_AUTH',
+              message: 'Token host tidak valid untuk room ini.',
+            });
+            return;
+          }
+          room = existing;
+        } else {
+          room = this.createRoom();
+        }
+        this._touch(room);
         room.hostSockets.add(ws);
         this.socketMeta.set(ws, { roomCode: room.code, role: 'host' });
+        // Token goes only to this host socket, never into state/joinUrl/QR.
+        this._send(ws, { type: 'host_auth', roomCode: room.code, hostToken: room.hostToken });
         const hostIdx = room.roster.findIndex((r) => r.isHostPlayer);
         this._send(ws, {
           type: 'state',
@@ -484,6 +544,11 @@ export class RoomManager {
           return;
         }
 
+        if (room.roster.length >= MAX_PLAYERS_PER_ROOM) {
+          this._send(ws, { type: 'error_msg', code: 'ROOM_FULL', message: 'Room sudah penuh.' });
+          return;
+        }
+
         const uniqueName = makeUniqueName(cleanName, room.roster);
         const token = crypto.randomUUID();
         room.roster.push({
@@ -504,6 +569,7 @@ export class RoomManager {
     if (!meta) return;
     const room = this.rooms.get(meta.roomCode);
     if (!room) return;
+    this._touch(room);
 
     const getSenderPlayerIdx = () => {
       if (meta.role === 'host') return room.roster.findIndex((r) => r.isHostPlayer);
@@ -748,6 +814,7 @@ export class RoomManager {
   }
 
   closeAll() {
+    clearInterval(this.cleanupTimer);
     for (const room of this.rooms.values()) {
       this._clearTimers(room);
     }
