@@ -74,6 +74,11 @@ Permainan kartu klasik untuk **3+ pemain** di mana layar laptop menjadi meja uta
 
 ---
 
+## Demo Publik
+
+- **Hub + Detektif Second Account (statis):** live di https://coping-corner.vercel.app (Vercel, root directory `dist`). Detektif langsung bisa dimainkan dari browser.
+- **Kartu 24 Multiplayer:** butuh server WebSocket persisten, jadi tidak bisa di Vercel. Blueprint Render sudah disiapkan di `render.yaml`: buka Render, pilih **New > Blueprint**, hubungkan repo ini, lalu Apply. Server membaca `PORT` dan `RENDER_EXTERNAL_URL` otomatis, jadi QR buzzer langsung mengarah ke URL Render. Tier gratis Render tidur saat tidak dipakai, pemain pertama mungkin menunggu server bangun.
+
 ## Cara Menjalankan
 
 **Prasyarat:** [Node.js](https://nodejs.org/) v22.18 atau lebih baru (server TypeScript dijalankan langsung lewat type stripping bawaan Node, tanpa langkah compile). *(Opsional: [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) bila ingin membuat link tunnel HTTPS publik untuk QR Kartu 24 tanpa Wi-Fi yang sama.)*
