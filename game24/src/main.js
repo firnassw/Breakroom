@@ -687,12 +687,15 @@ function connectHostWs() {
     el.btnSwitchMp.classList.remove('hidden');
     el.mpWsBadge.textContent = 'Online';
     let savedRoom = '';
+    let savedHostToken = '';
     try {
       savedRoom = sessionStorage.getItem('g24_host_room') || '';
+      savedHostToken = sessionStorage.getItem('g24_host_token') || '';
     } catch {
       savedRoom = '';
+      savedHostToken = '';
     }
-    sendHost({ type: 'host_init', roomCode: savedRoom });
+    sendHost({ type: 'host_init', roomCode: savedRoom, hostToken: savedHostToken });
   });
 
   hostWs.addEventListener('message', (ev) => {
@@ -702,7 +705,12 @@ function connectHostWs() {
     } catch {
       return;
     }
-    if (msg.type === 'state') {
+    if (msg.type === 'host_auth') {
+      try {
+        sessionStorage.setItem('g24_host_room', msg.roomCode);
+        sessionStorage.setItem('g24_host_token', msg.hostToken);
+      } catch {}
+    } else if (msg.type === 'state') {
       mpState = msg.state;
       try {
         sessionStorage.setItem('g24_host_room', mpState.roomCode);
@@ -726,6 +734,16 @@ function connectHostWs() {
     } else if (msg.type === 'formula_error') {
       el.formulaError.textContent = msg.reason || 'Rumus belum valid.';
     } else if (msg.type === 'error_msg') {
+      if (msg.code === 'HOST_AUTH') {
+        // Saved room belongs to another host session; start a fresh room.
+        try {
+          sessionStorage.removeItem('g24_host_room');
+      sessionStorage.removeItem('g24_host_token');
+          sessionStorage.removeItem('g24_host_token');
+        } catch {}
+        sendHost({ type: 'host_init', roomCode: '', hostToken: '' });
+        return;
+      }
       el.mpError.textContent = msg.message || '';
     }
   });
@@ -1178,6 +1196,7 @@ document.querySelectorAll('#btn-hub, #btn-setup-hub').forEach((lnk) => {
   lnk.addEventListener('click', () => {
     try {
       sessionStorage.removeItem('g24_host_room');
+      sessionStorage.removeItem('g24_host_token');
     } catch {}
   });
 });

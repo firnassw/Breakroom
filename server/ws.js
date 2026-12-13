@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+export const MAX_MESSAGE_BYTES = 1048576; // 1 MB, per frame and per fragmented message
 
 function encodeFrame(opcode, payloadBuf) {
   const len = payloadBuf.length;
@@ -25,13 +26,14 @@ function encodeFrame(opcode, payloadBuf) {
   return Buffer.concat([header, payloadBuf]);
 }
 
-class WsClient extends EventEmitter {
+export class WsClient extends EventEmitter {
   constructor(socket) {
     super();
     this.socket = socket;
     this.closed = false;
     this.buffer = Buffer.alloc(0);
     this.fragChunks = [];
+    this.fragBytes = 0;
     this.fragOpcode = 0;
 
     socket.setNoDelay(true);
@@ -68,6 +70,7 @@ class WsClient extends EventEmitter {
     this.closed = true;
     this.buffer = Buffer.alloc(0);
     this.fragChunks = [];
+    this.fragBytes = 0;
     this.emit('close');
   }
 
@@ -90,12 +93,17 @@ class WsClient extends EventEmitter {
       } else if (payloadLen === 127) {
         if (this.buffer.length < 10) return;
         const bigLen = this.buffer.readBigUInt64BE(2);
-        if (bigLen > 1048576n) {
+        if (bigLen > BigInt(MAX_MESSAGE_BYTES)) {
           this.close(1009, 'Payload too large');
           return;
         }
         payloadLen = Number(bigLen);
         offset = 10;
+      }
+
+      if (payloadLen > MAX_MESSAGE_BYTES) {
+        this.close(1009, 'Payload too large');
+        return;
       }
 
       const maskOffset = offset;
@@ -129,14 +137,22 @@ class WsClient extends EventEmitter {
       if (opcode !== 0x0) {
         this.fragOpcode = opcode;
         this.fragChunks = [payload];
+        this.fragBytes = payload.length;
       } else {
         this.fragChunks.push(payload);
+        this.fragBytes += payload.length;
+      }
+
+      if (this.fragBytes > MAX_MESSAGE_BYTES) {
+        this.close(1009, 'Message too large');
+        return;
       }
 
       if (fin) {
         const full = this.fragChunks.length === 1 ? this.fragChunks[0] : Buffer.concat(this.fragChunks);
         const op = this.fragOpcode;
         this.fragChunks = [];
+        this.fragBytes = 0;
         this.fragOpcode = 0;
         if (op === 0x1) {
           this.emit('message', full.toString('utf8'));
