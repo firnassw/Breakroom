@@ -1,0 +1,756 @@
+// Authoritative Game Kartu 24 multiplayer room manager.
+// Reuses the verified pure game engine, solver, and safe formula parser.
+import crypto from 'node:crypto';
+import { dealSolvable } from '../game24/src/solver.js';
+import { checkFormula } from '../game24/src/parser.js';
+import { BOT_PROFILES, pickBotTarget, decideBotFormula } from '../game24/src/bots.js';
+import {
+  ROUND_MS,
+  START_LIVES,
+  createGame,
+  isActive,
+  startRound,
+  press,
+  allPressed,
+  finishPresses,
+  pointTargets,
+  point,
+  resolveExplanation,
+  winner,
+} from '../game24/src/engine.js';
+
+export const EXPLAIN_MS = 45000;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function makeRoomCode() {
+  let out = '';
+  for (let i = 0; i < 4; i++) {
+    out += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)];
+  }
+  return out;
+}
+
+function makeUniqueName(baseName, roster, ignoreToken = null) {
+  const clean = String(baseName || '').trim().slice(0, 12) || 'Pemain';
+  const taken = new Set(
+    roster
+      .filter((r) => r.token !== ignoreToken)
+      .map((r) => r.name.toLowerCase())
+  );
+  if (!taken.has(clean.toLowerCase())) return clean;
+  let n = 2;
+  while (n < 50) {
+    const suffix = ` ${n}`;
+    const cand = `${clean.slice(0, Math.max(1, 12 - suffix.length))}${suffix}`;
+    if (!taken.has(cand.toLowerCase())) return cand;
+    n++;
+  }
+  return clean;
+}
+
+export class RoomManager {
+  constructor({ getDefaultBaseUrl, testMode = false } = {}) {
+    this.rooms = new Map();
+    this.getDefaultBaseUrl = getDefaultBaseUrl || (() => 'http://127.0.0.1:3000');
+    this.customPublicUrl = null;
+    this.autoTunnelUrl = null;
+    this.testMode = Boolean(testMode);
+    this.socketMeta = new WeakMap();
+  }
+
+  setPublicUrl(url) {
+    this.customPublicUrl = url ? String(url).replace(/\/+$/, '') : null;
+    for (const room of this.rooms.values()) {
+      this._broadcastState(room);
+    }
+  }
+
+  setAutoTunnelUrl(url) {
+    this.autoTunnelUrl = url ? String(url).replace(/\/+$/, '') : null;
+    for (const room of this.rooms.values()) {
+      this._broadcastState(room);
+    }
+  }
+
+  getBaseUrl() {
+    return this.customPublicUrl || this.autoTunnelUrl || this.getDefaultBaseUrl();
+  }
+
+  getJoinUrl(code) {
+    return `${this.getBaseUrl()}/buzz.html?room=${encodeURIComponent(code)}`;
+  }
+
+  createRoom(requestedCode = null) {
+    let code = requestedCode ? String(requestedCode).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : '';
+    if (!code || this.rooms.has(code)) {
+      do {
+        code = makeRoomCode();
+      } while (this.rooms.has(code));
+    }
+    const room = {
+      code,
+      phase: 'lobby', // lobby | buzz | order | explain | result | over
+      roster: [], // [{ token, name, connected, isHostPlayer, isBot, profile, ws }]
+      hostSockets: new Set(),
+      game: null,
+      isDemoMatch: false,
+      roundStartedAt: 0,
+      simElapsedMs: 0,
+      explainStartedAt: 0,
+      buzzTimer: null,
+      explainTimer: null,
+      botPlan: new Map(),
+      botTimers: [],
+      draftFormula: '',
+      lastResult: null,
+    };
+    this.rooms.set(code, room);
+    return room;
+  }
+
+  attachClient(ws) {
+    ws.on('message', (raw) => {
+      let msg;
+      try {
+        msg = JSON.parse(raw);
+      } catch {
+        return;
+      }
+      if (!msg || typeof msg.type !== 'string') return;
+      this._handleMessage(ws, msg);
+    });
+
+    ws.on('close', () => {
+      const meta = this.socketMeta.get(ws);
+      if (!meta) return;
+      const room = this.rooms.get(meta.roomCode);
+      if (!room) return;
+      if (meta.role === 'host') {
+        room.hostSockets.delete(ws);
+      } else if (meta.role === 'player') {
+        const entry = room.roster.find((r) => r.token === meta.token && r.ws === ws);
+        if (entry) {
+          entry.connected = false;
+          entry.ws = null;
+          this._broadcastState(room);
+        }
+      }
+    });
+  }
+
+  _clearTimers(room) {
+    if (room.buzzTimer) {
+      clearInterval(room.buzzTimer);
+      room.buzzTimer = null;
+    }
+    if (room.explainTimer) {
+      clearInterval(room.explainTimer);
+      room.explainTimer = null;
+    }
+    for (const tid of room.botTimers) clearTimeout(tid);
+    room.botTimers = [];
+  }
+
+  _addBotTimer(room, fn, delayMs) {
+    const tid = setTimeout(() => {
+      room.botTimers = room.botTimers.filter((id) => id !== tid);
+      fn();
+    }, delayMs);
+    tid.unref?.();
+    room.botTimers.push(tid);
+  }
+
+  _allHumansPressed(room) {
+    return room.roster.every(
+      (r, idx) => r.isBot || !isActive(room.game, idx) || room.game.presses.has(idx)
+    );
+  }
+
+  _send(ws, payload) {
+    try {
+      ws?.send(payload);
+    } catch {
+      // Ignore closed socket writes
+    }
+  }
+
+  _roundRemainingMs(room) {
+    if (room.phase !== 'buzz') return 0;
+    const elapsed = this._allHumansPressed(room) ? room.simElapsedMs : Date.now() - room.roundStartedAt;
+    return Math.max(0, ROUND_MS - elapsed);
+  }
+
+  _explainRemainingMs(room) {
+    if (room.phase !== 'explain') return 0;
+    return Math.max(0, EXPLAIN_MS - (Date.now() - room.explainStartedAt));
+  }
+
+  _buildState(room, viewer) {
+    const g = room.game;
+    const baseUrl = this.getBaseUrl();
+    const joinUrl = this.getJoinUrl(room.code);
+    const players = g
+      ? g.players.map((p, idx) => {
+          const r = room.roster[idx];
+          return {
+            id: p.id,
+            name: p.name,
+            lives: p.lives,
+            pressed: g.presses.has(p.id),
+            pressMs: g.presses.has(p.id) ? g.presses.get(p.id) : null,
+            connected: r ? r.connected : false,
+            isHostPlayer: r ? r.isHostPlayer : false,
+            isBot: Boolean(r?.isBot),
+          };
+        })
+      : room.roster.map((r, idx) => ({
+          id: idx,
+          name: r.name,
+          lives: START_LIVES,
+          pressed: false,
+          pressMs: null,
+          connected: r.connected,
+          isHostPlayer: r.isHostPlayer,
+          isBot: Boolean(r.isBot),
+          token: viewer.role === 'host' ? r.token : undefined,
+        }));
+
+    return {
+      roomCode: room.code,
+      baseUrl,
+      joinUrl,
+      hasCustomUrl: Boolean(this.customPublicUrl || this.autoTunnelUrl),
+      isDemoMatch: Boolean(room.isDemoMatch),
+      phase: room.phase,
+      round: g ? g.round : 0,
+      cards: g ? g.cards.slice() : [],
+      roundRemainingMs: this._roundRemainingMs(room),
+      explainRemainingMs: this._explainRemainingMs(room),
+      roundMsTotal: ROUND_MS,
+      explainMsTotal: EXPLAIN_MS,
+      players,
+      order: g ? g.order.map((o) => ({ ...o })) : [],
+      lastId: g ? g.lastId : null,
+      pointedId: g ? g.pointedId : null,
+      pointTargets: g && room.phase === 'order' ? pointTargets(g) : [],
+      draftFormula: room.draftFormula,
+      result: room.phase === 'result' ? room.lastResult : null,
+      winner: g ? winner(g) : null,
+      you: viewer,
+    };
+  }
+
+  _broadcastState(room) {
+    const hostIdx = room.roster.findIndex((r) => r.isHostPlayer);
+    const hostViewer = { role: 'host', playerId: hostIdx >= 0 ? hostIdx : null };
+    const hostMsg = { type: 'state', state: this._buildState(room, hostViewer) };
+    for (const hws of room.hostSockets) {
+      this._send(hws, hostMsg);
+    }
+
+    for (let i = 0; i < room.roster.length; i++) {
+      const r = room.roster[i];
+      if (!r.ws || r.isHostPlayer) continue;
+      this._send(r.ws, {
+        type: 'state',
+        state: this._buildState(room, { role: 'player', playerId: i, token: r.token }),
+      });
+    }
+  }
+
+  _broadcastTimer(room) {
+    const payload = {
+      type: 'timer',
+      phase: room.phase,
+      roundRemainingMs: this._roundRemainingMs(room),
+      explainRemainingMs: this._explainRemainingMs(room),
+    };
+    for (const hws of room.hostSockets) this._send(hws, payload);
+    for (const r of room.roster) {
+      if (r.ws && !r.isHostPlayer) this._send(r.ws, payload);
+    }
+  }
+
+  _startRound(room) {
+    this._clearTimers(room);
+    const deal = dealSolvable();
+    startRound(room.game, deal);
+    room.phase = 'buzz';
+    room.draftFormula = '';
+    room.lastResult = null;
+    room.roundStartedAt = Date.now();
+    room.simElapsedMs = 0;
+    room.botPlan.clear();
+
+    for (let idx = 0; idx < room.roster.length; idx++) {
+      const r = room.roster[idx];
+      if (!r.isBot || !isActive(room.game, idx)) continue;
+      const prof = r.profile;
+      if (Math.random() < prof.timeoutChance) {
+        room.botPlan.set(idx, null);
+      } else {
+        const ms = Math.round(prof.minMs + Math.random() * (prof.maxMs - prof.minMs));
+        room.botPlan.set(idx, Math.min(ms, ROUND_MS - 500));
+      }
+    }
+
+    this._broadcastState(room);
+
+    let lastTickBroadcast = 0;
+    let lastSimTick = Date.now();
+    room.buzzTimer = setInterval(() => {
+      if (room.phase !== 'buzz') return;
+      const now = Date.now();
+      const realDt = Math.min(250, now - lastSimTick);
+      lastSimTick = now;
+
+      const fast = this._allHumansPressed(room);
+      room.simElapsedMs = fast
+        ? Math.min(ROUND_MS, room.simElapsedMs + realDt * 6)
+        : Math.min(ROUND_MS, now - room.roundStartedAt);
+
+      let changed = false;
+      for (const [botIdx, pressAt] of room.botPlan.entries()) {
+        if (pressAt !== null && room.simElapsedMs >= pressAt && !room.game.presses.has(botIdx)) {
+          if (press(room.game, botIdx, pressAt)) {
+            changed = true;
+          }
+        }
+      }
+
+      if (allPressed(room.game) || room.simElapsedMs >= ROUND_MS) {
+        this._endBuzzPhase(room);
+        return;
+      }
+
+      if (changed) {
+        this._broadcastState(room);
+      } else if (now - lastTickBroadcast >= 450) {
+        lastTickBroadcast = now;
+        this._broadcastTimer(room);
+      }
+    }, 150);
+    room.buzzTimer.unref?.();
+  }
+
+  _endBuzzPhase(room) {
+    if (room.phase !== 'buzz') return;
+    this._clearTimers(room);
+    room.phase = 'order';
+    finishPresses(room.game);
+    this._broadcastState(room);
+
+    const lastEntry = room.roster[room.game.lastId];
+    if (lastEntry?.isBot) {
+      this._addBotTimer(room, () => {
+        if (room.phase !== 'order' || !room.game) return;
+        const targets = pointTargets(room.game);
+        if (!targets.length) return;
+        const chosenId = pickBotTarget(targets);
+        point(room.game, room.game.lastId, chosenId);
+        room.phase = 'explain';
+        room.draftFormula = '';
+        this._startExplainTimer(room);
+        this._broadcastState(room);
+      }, 950);
+    }
+  }
+
+  _startExplainTimer(room) {
+    this._clearTimers(room);
+    room.explainStartedAt = Date.now();
+    let lastTickBroadcast = 0;
+    room.explainTimer = setInterval(() => {
+      if (room.phase !== 'explain') return;
+      const elapsed = Date.now() - room.explainStartedAt;
+      if (elapsed >= EXPLAIN_MS) {
+        this._resolveRound(room, { ok: false, reason: 'Waktu penjelasan habis' }, room.draftFormula);
+        return;
+      }
+      const now = Date.now();
+      if (now - lastTickBroadcast >= 250) {
+        lastTickBroadcast = now;
+        this._broadcastTimer(room);
+      }
+    }, 150);
+    room.explainTimer.unref?.();
+    this._maybeScheduleBotExplain(room);
+  }
+
+  _maybeScheduleBotExplain(room) {
+    const pointedEntry = room.roster[room.game?.pointedId];
+    if (!pointedEntry?.isBot) return;
+    this._addBotTimer(room, () => {
+      if (room.phase !== 'explain' || !room.game) return;
+      const cards = room.game.cards;
+      let pick = decideBotFormula(pointedEntry.profile.id, cards, room.game.solution);
+      if (!pick.correct && checkFormula(pick.formula, cards).ok) {
+        pick = { formula: `${cards[0]} + ${cards[1]}`, correct: false };
+      }
+      room.draftFormula = pick.formula;
+      this._broadcastState(room);
+      this._addBotTimer(room, () => {
+        if (room.phase !== 'explain' || !room.game) return;
+        const res = checkFormula(pick.formula, cards);
+        this._resolveRound(room, res, pick.formula);
+      }, 450);
+    }, 1050);
+  }
+
+  _resolveRound(room, res, formulaText) {
+    this._clearTimers(room);
+    const g = room.game;
+    const { loserId, eliminated } = resolveExplanation(g, res.ok);
+    room.phase = 'result';
+    room.lastResult = {
+      ok: Boolean(res.ok),
+      reason: res.reason || '',
+      formulaText: String(formulaText || ''),
+      solution: g.solution,
+      loserId,
+      eliminated,
+    };
+    this._broadcastState(room);
+  }
+
+  _handleMessage(ws, msg) {
+    switch (msg.type) {
+      case 'host_init': {
+        const reqCode = msg.roomCode ? String(msg.roomCode).toUpperCase() : '';
+        const existing = reqCode ? this.rooms.get(reqCode) : null;
+        const room = existing && existing.phase !== 'over' ? existing : this.createRoom();
+        room.hostSockets.add(ws);
+        this.socketMeta.set(ws, { roomCode: room.code, role: 'host' });
+        const hostIdx = room.roster.findIndex((r) => r.isHostPlayer);
+        this._send(ws, {
+          type: 'state',
+          state: this._buildState(room, { role: 'host', playerId: hostIdx >= 0 ? hostIdx : null }),
+        });
+        return;
+      }
+
+      case 'join': {
+        const code = String(msg.roomCode || '').toUpperCase().trim();
+        const room = this.rooms.get(code);
+        if (!room) {
+          this._send(ws, { type: 'error_msg', code: 'NO_ROOM', message: 'Room tidak ditemukan atau sudah ditutup host.' });
+          return;
+        }
+        const tokenIn = msg.token ? String(msg.token) : '';
+        const cleanName = String(msg.name || '').trim().slice(0, 12);
+
+        // 1. Reconnect by token in any phase
+        let existingIdx = tokenIn ? room.roster.findIndex((r) => r.token === tokenIn && !r.isHostPlayer && !r.isBot) : -1;
+
+        // 2. Reconnect during active match by disconnected exact name
+        if (existingIdx < 0 && room.phase !== 'lobby' && cleanName) {
+          existingIdx = room.roster.findIndex(
+            (r) => !r.isHostPlayer && !r.isBot && !r.connected && r.name.toLowerCase() === cleanName.toLowerCase()
+          );
+        }
+
+        if (existingIdx >= 0) {
+          const entry = room.roster[existingIdx];
+          if (entry.ws && entry.ws !== ws) {
+            entry.ws.close(4001, 'Sesi dibuka di tab lain');
+          }
+          entry.ws = ws;
+          entry.connected = true;
+          if (room.phase === 'lobby' && cleanName && cleanName !== entry.name) {
+            entry.name = makeUniqueName(cleanName, room.roster, entry.token);
+          }
+          this.socketMeta.set(ws, { roomCode: room.code, role: 'player', token: entry.token });
+          this._send(ws, {
+            type: 'joined',
+            token: entry.token,
+            name: entry.name,
+            roomCode: room.code,
+          });
+          this._broadcastState(room);
+          return;
+        }
+
+        if (room.phase !== 'lobby') {
+          this._send(ws, {
+            type: 'error_msg',
+            code: 'IN_PROGRESS',
+            message: 'Permainan sedang berlangsung. Tunggu ronde baru di lobi.',
+          });
+          return;
+        }
+
+        if (!cleanName) {
+          this._send(ws, { type: 'error_msg', code: 'NEED_NAME', message: 'Masukkan nama panggilanmu dulu.' });
+          return;
+        }
+
+        const uniqueName = makeUniqueName(cleanName, room.roster);
+        const token = crypto.randomUUID();
+        room.roster.push({
+          token,
+          name: uniqueName,
+          connected: true,
+          isHostPlayer: false,
+          ws,
+        });
+        this.socketMeta.set(ws, { roomCode: room.code, role: 'player', token });
+        this._send(ws, { type: 'joined', token, name: uniqueName, roomCode: room.code });
+        this._broadcastState(room);
+        return;
+      }
+    }
+
+    const meta = this.socketMeta.get(ws);
+    if (!meta) return;
+    const room = this.rooms.get(meta.roomCode);
+    if (!room) return;
+
+    const getSenderPlayerIdx = () => {
+      if (meta.role === 'host') return room.roster.findIndex((r) => r.isHostPlayer);
+      return room.roster.findIndex((r) => r.token === meta.token);
+    };
+
+    switch (msg.type) {
+      case 'host_set_public_url': {
+        if (meta.role !== 'host') return;
+        const raw = String(msg.url || '').trim();
+        if (!raw) {
+          this.setPublicUrl(null);
+          return;
+        }
+        try {
+          const parsed = new URL(raw);
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('bad protocol');
+          this.setPublicUrl(parsed.origin);
+        } catch {
+          this._send(ws, { type: 'error_msg', message: 'URL tunnel harus diawali http:// atau https://' });
+        }
+        return;
+      }
+
+      case 'host_toggle_laptop_player': {
+        if (meta.role !== 'host' || room.phase !== 'lobby') return;
+        const enabled = Boolean(msg.enabled);
+        const existingIdx = room.roster.findIndex((r) => r.isHostPlayer);
+        if (enabled) {
+          const name = makeUniqueName(msg.name || 'Laptop', room.roster, 'laptop-host');
+          if (existingIdx >= 0) {
+            room.roster[existingIdx].name = name;
+          } else {
+            room.roster.unshift({
+              token: 'laptop-host',
+              name,
+              connected: true,
+              isHostPlayer: true,
+              ws: null,
+            });
+          }
+        } else if (existingIdx >= 0) {
+          room.roster.splice(existingIdx, 1);
+        }
+        this._broadcastState(room);
+        return;
+      }
+
+      case 'host_kick_lobby': {
+        if (meta.role !== 'host' || room.phase !== 'lobby') return;
+        const idx = room.roster.findIndex((r) => r.token === msg.token);
+        if (idx < 0) return;
+        const [removed] = room.roster.splice(idx, 1);
+        if (removed?.ws) {
+          this._send(removed.ws, { type: 'error_msg', code: 'KICKED', message: 'Host mengeluarkanmu dari lobi.' });
+          removed.ws.close(4002, 'Removed by host');
+        }
+        this._broadcastState(room);
+        return;
+      }
+
+      case 'host_start': {
+        if (meta.role !== 'host' || room.phase !== 'lobby') return;
+        room.roster = room.roster.filter((r) => !r.isBot);
+        if (room.roster.length < 3) {
+          this._send(ws, { type: 'error_msg', message: 'Minimal 3 pemain untuk memulai Game 24.' });
+          return;
+        }
+        room.isDemoMatch = false;
+        room.game = createGame(room.roster.map((r) => r.name));
+        this._startRound(room);
+        return;
+      }
+
+      case 'host_start_demo': {
+        if (meta.role !== 'host' || room.phase !== 'lobby') return;
+        room.roster = room.roster.filter((r) => !r.isBot);
+        const humanCount = room.roster.length;
+        if (humanCount < 1) {
+          this._send(ws, {
+            type: 'error_msg',
+            message: 'Scan QR dari minimal 1 HP dulu (atau centang Ikut main di laptop) untuk mode demo.',
+          });
+          return;
+        }
+        const needBots = Math.max(1, 4 - humanCount);
+        for (let i = 0; i < needBots; i++) {
+          const profile = BOT_PROFILES[i % BOT_PROFILES.length];
+          const botName = makeUniqueName(`${profile.name} (Bot)`, room.roster);
+          room.roster.push({
+            token: `bot-${crypto.randomUUID()}`,
+            name: botName,
+            connected: true,
+            isHostPlayer: false,
+            isBot: true,
+            profile,
+            ws: null,
+          });
+        }
+        room.isDemoMatch = true;
+        room.game = createGame(room.roster.map((r) => r.name));
+        this._startRound(room);
+        return;
+      }
+
+      case 'buzz': {
+        const pid = getSenderPlayerIdx();
+        if (pid < 0 || !room.game || room.phase !== 'buzz') {
+          this._send(ws, { type: 'buzz_ack', accepted: false, reason: 'Ronde sudah berakhir, klik tidak dihitung.' });
+          return;
+        }
+        const elapsed = Date.now() - room.roundStartedAt;
+        if (elapsed > ROUND_MS) {
+          this._send(ws, { type: 'buzz_ack', accepted: false, reason: 'Waktu ronde sudah habis, klik tidak dihitung.' });
+          this._endBuzzPhase(room);
+          return;
+        }
+        if (!isActive(room.game, pid)) {
+          this._send(ws, { type: 'buzz_ack', accepted: false, reason: 'Kamu sudah gugur.' });
+          return;
+        }
+        if (!press(room.game, pid, elapsed)) {
+          this._send(ws, {
+            type: 'buzz_ack',
+            accepted: true,
+            ms: room.game.presses.get(pid),
+          });
+          return;
+        }
+        const recorded = room.game.presses.get(pid);
+        this._send(ws, { type: 'buzz_ack', accepted: true, ms: recorded });
+        this._broadcastState(room);
+        if (allPressed(room.game)) {
+          this._endBuzzPhase(room);
+        }
+        return;
+      }
+
+      case 'point': {
+        if (room.phase !== 'order' || !room.game) return;
+        const pid = getSenderPlayerIdx();
+        if (meta.role !== 'host' && pid !== room.game.lastId) {
+          this._send(ws, { type: 'error_msg', message: 'Hanya penekan terakhir yang boleh menunjuk.' });
+          return;
+        }
+        const targetId = Number(msg.targetId);
+        try {
+          point(room.game, room.game.lastId, targetId);
+        } catch (err) {
+          this._send(ws, { type: 'error_msg', message: err.message });
+          return;
+        }
+        room.phase = 'explain';
+        room.draftFormula = '';
+        this._startExplainTimer(room);
+        this._broadcastState(room);
+        return;
+      }
+
+      case 'formula_draft': {
+        if (room.phase !== 'explain' || !room.game) return;
+        const pid = getSenderPlayerIdx();
+        if (meta.role !== 'host' && pid !== room.game.pointedId) return;
+        room.draftFormula = String(msg.text || '').slice(0, 64);
+        this._broadcastState(room);
+        return;
+      }
+
+      case 'submit_formula': {
+        if (room.phase !== 'explain' || !room.game) return;
+        const pid = getSenderPlayerIdx();
+        if (meta.role !== 'host' && pid !== room.game.pointedId) {
+          this._send(ws, { type: 'error_msg', message: 'Sekarang giliran pemain yang ditunjuk.' });
+          return;
+        }
+        const raw = String(msg.formula || '').trim();
+        if (!raw) {
+          this._send(ws, { type: 'formula_error', reason: 'Ketik atau tekan kartu untuk menyusun rumus dulu.' });
+          return;
+        }
+        const res = checkFormula(raw, room.game.cards);
+        const isSyntaxIncomplete =
+          !res.ok &&
+          res.value === undefined &&
+          !/Harus memakai/.test(res.reason || '');
+        if (isSyntaxIncomplete) {
+          this._send(ws, { type: 'formula_error', reason: res.reason });
+          return;
+        }
+        this._resolveRound(room, res, raw);
+        return;
+      }
+
+      case 'host_next': {
+        if (meta.role !== 'host' || room.phase !== 'result' || !room.game) return;
+        if (winner(room.game)) {
+          room.phase = 'over';
+          this._broadcastState(room);
+        } else {
+          this._startRound(room);
+        }
+        return;
+      }
+
+      case 'host_play_again': {
+        if (meta.role !== 'host' || room.roster.length < 3) return;
+        room.game = createGame(room.roster.map((r) => r.name));
+        this._startRound(room);
+        return;
+      }
+
+      case 'host_back_lobby': {
+        if (meta.role !== 'host') return;
+        this._clearTimers(room);
+        room.roster = room.roster.filter((r) => !r.isBot);
+        room.isDemoMatch = false;
+        room.game = null;
+        room.phase = 'lobby';
+        room.draftFormula = '';
+        room.lastResult = null;
+        this._broadcastState(room);
+        return;
+      }
+    }
+  }
+
+  // Test-only helper exposed when server starts with testMode: true
+  forceExpireBuzzForTest(code) {
+    if (!this.testMode) return false;
+    const room = this.rooms.get(String(code || '').toUpperCase());
+    if (!room || room.phase !== 'buzz') return false;
+    this._endBuzzPhase(room);
+    return true;
+  }
+
+  forceExpireExplainForTest(code) {
+    if (!this.testMode) return false;
+    const room = this.rooms.get(String(code || '').toUpperCase());
+    if (!room || room.phase !== 'explain' || !room.game) return false;
+    this._resolveRound(room, { ok: false, reason: 'Waktu penjelasan habis' }, room.draftFormula);
+    return true;
+  }
+
+  closeAll() {
+    for (const room of this.rooms.values()) {
+      this._clearTimers(room);
+    }
+    this.rooms.clear();
+  }
+}

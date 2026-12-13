@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07140e" />
+  <title>Buzzer 24 | HP Pemain</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'><rect width='256' height='256' rx='56' fill='%2313412B'/><g transform='translate(40.96 40.96) scale(0.68)'><path fill='%23FBF6EA' d='M220 16H40A24 24 0 0 0 16 40V216A24 24 0 0 0 40 240H220A20 20 0 0 0 220 200H64A8 8 0 0 1 56 192V64A8 8 0 0 1 64 56H220A20 20 0 0 0 220 16Z'/><path fill='%23D5AB48' d='M177.94 94.06A48 48 0 1 0 177.94 161.94A16 16 0 0 0 155.31 139.31A16 16 0 1 1 155.31 116.69A16 16 0 0 0 177.94 94.06Z'/></g></svg>" />
+  <style>/*CSS*/</style>
+</head>
+<body>
+  <div class="felt-bg" aria-hidden="true"></div>
+  <main id="phone-app" class="phone-app">
+    <header class="phone-top">
+      <div class="room-pill">
+        <span id="conn-dot" class="conn-dot" aria-hidden="true"></span>
+        <span id="conn-label">Menghubungkan...</span>
+      </div>
+      <div id="me-pill" class="me-pill hidden">
+        <strong id="me-name"></strong>
+        <span id="me-hearts" class="hearts"></span>
+      </div>
+    </header>
+
+    <div id="toast" class="toast hidden" role="alert"></div>
+
+    <!-- Join view -->
+    <section id="view-join" class="card-panel join-card">
+      <div class="join-crest" aria-hidden="true">
+        <span class="mini-card mc-1">2</span>
+        <span class="mini-card mc-2">4</span>
+      </div>
+      <h1>Gabung Meja 24</h1>
+      <p class="sub">Buzzer HP terhubung langsung ke layar utama.</p>
+      <form id="join-form" class="join-form">
+        <div id="room-input-wrap" class="field">
+          <label for="room-input">Kode Room</label>
+          <input id="room-input" type="text" maxlength="6" placeholder="Misal ABCD" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="player-name-input">Namamu</label>
+          <input id="player-name-input" type="text" maxlength="12" placeholder="Nama panggilan" autocomplete="off" required />
+        </div>
+        <button id="btn-join" class="btn btn-gold" type="submit">Gabung Room</button>
+      </form>
+      <p id="join-error" class="err-line" role="alert"></p>
+    </section>
+
+    <!-- Lobby waiting view -->
+    <section id="view-lobby" class="card-panel hidden">
+      <div class="chip-tag">Lobi Room <span id="lobby-room-code"></span></div>
+      <h2>Siap di Meja!</h2>
+      <p class="sub">Menunggu host di laptop memulai (3+ pemain, atau 1 HP untuk mode demo vs komputer).</p>
+      <ul id="lobby-roster" class="roster-list"></ul>
+    </section>
+
+    <!-- Active Round / Post-Round View -->
+    <section id="view-match" class="match-wrap hidden">
+      <div class="match-head">
+        <span id="match-round" class="round-tag">Ronde 1</span>
+        <span id="match-phase-hint" class="phase-hint">Ketuk buzzer secepatnya</span>
+      </div>
+
+      <ul id="match-players" class="players-strip" aria-label="Status pemain"></ul>
+
+      <div id="phone-timer-wrap" class="timer-box hidden">
+        <div class="timer-row">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+          <span id="phone-timer-text">Sisa waktu 60 detik</span>
+        </div>
+        <div class="timer-track"><div id="phone-timer-fill" class="timer-fill"></div></div>
+      </div>
+
+      <!-- Phase: Buzz -->
+      <div id="phase-buzz" class="phase-block hidden">
+        <button id="btn-phone-buzz" class="giant-buzzer" type="button">
+          <span id="buzz-main" class="giant-main">TEKAN BUZZER</span>
+          <span id="buzz-sub" class="giant-sub">Lihat kartu di layar laptop</span>
+        </button>
+        <p id="buzz-status" class="status-note" aria-live="polite"></p>
+      </div>
+
+      <!-- Phase: Order + Point -->
+      <div id="phase-order" class="card-panel hidden">
+        <h2 class="panel-title">Urutan Menekan</h2>
+        <ol id="phone-order-list" class="order-list"></ol>
+        <p id="phone-point-prompt" class="panel-prompt"></p>
+        <div id="phone-point-buttons" class="point-grid"></div>
+      </div>
+
+      <!-- Phase: Explain -->
+      <div id="phase-explain" class="card-panel hidden">
+        <div class="explain-head">
+          <h2 id="phone-explain-title" class="panel-title">Susun Rumus = 24</h2>
+        </div>
+        <div id="phone-explain-timer" class="explain-timer-box" aria-live="off">
+          <div class="explain-timer-row">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15.5 14"></polyline>
+            </svg>
+            <span id="phone-explain-sec">Sisa waktu 45 detik</span>
+          </div>
+          <div class="timer-track"><div id="phone-explain-fill" class="timer-fill"></div></div>
+        </div>
+
+        <div id="explain-editor" class="hidden">
+          <input id="phone-formula" class="formula-box" type="text" inputmode="none" autocomplete="off" spellcheck="false" placeholder="Tekan angka &amp; +, lalu = Hitung..." />
+          <div id="phone-steps" class="step-trail" aria-live="polite"></div>
+          <p id="phone-formula-err" class="err-line" role="alert"></p>
+          <div class="keypad">
+            <div id="phone-keypad-cards" class="key-row key-cards-row"></div>
+            <div class="key-row">
+              <button type="button" class="key key-op" data-ins="+">+</button>
+              <button type="button" class="key key-op" data-ins="−">−</button>
+              <button type="button" class="key key-op" data-ins="×">×</button>
+              <button type="button" class="key key-op" data-ins="÷">÷</button>
+            </div>
+            <div class="key-row">
+              <button type="button" class="key key-paren" data-ins="(">(</button>
+              <button type="button" class="key key-paren" data-ins=")">)</button>
+              <button type="button" class="key key-soft" id="phone-back" aria-label="Hapus satu">⌫</button>
+              <button type="button" class="key key-soft" id="phone-clear">Hapus</button>
+            </div>
+          </div>
+          <div class="explain-actions">
+            <button id="phone-eval" class="key key-eval" type="button" disabled title="Hitung langkah ini dulu (=)">= Hitung</button>
+            <button id="btn-phone-submit" class="btn btn-gold" type="button">Kirim rumus</button>
+          </div>
+        </div>
+
+        <div id="explain-wait" class="wait-box hidden">
+          <p id="explain-wait-msg" class="sub"></p>
+          <div id="explain-draft" class="draft-preview">Menunggu input rumus...</div>
+        </div>
+      </div>
+
+      <!-- Phase: Result -->
+      <div id="phase-result" class="card-panel result-panel hidden">
+        <p id="phone-res-verdict" class="verdict"></p>
+        <p id="phone-res-flow" class="flow-text"></p>
+        <div class="sol-box">
+          <span id="phone-res-label" class="sol-label">Rumus yang benar</span>
+          <strong id="phone-res-sol" class="sol-expr"></strong>
+        </div>
+        <ol id="phone-res-order" class="chips-list"></ol>
+        <p class="wait-host">Menunggu host melanjutkan ronde berikutnya...</p>
+      </div>
+    </section>
+
+    <!-- Game Over view -->
+    <section id="view-over" class="card-panel hidden">
+      <div class="chip-tag">Permainan Selesai</div>
+      <h2 id="phone-over-title">Pemenang</h2>
+      <ol id="phone-over-list" class="order-list"></ol>
+      <p class="sub">Menunggu host di laptop memulai ulang atau kembali ke lobi.</p>
+    </section>
+  </main>
+  <script>/*JS*/</script>
+</body>
+</html>

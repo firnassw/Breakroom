@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detektif Second Account | Biro Detektif Kampus</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'><rect width='256' height='256' rx='56' fill='%2313412B'/><g transform='translate(40.96 40.96) scale(0.68)'><path fill='%23FBF6EA' d='M220 16H40A24 24 0 0 0 16 40V216A24 24 0 0 0 40 240H220A20 20 0 0 0 220 200H64A8 8 0 0 1 56 192V64A8 8 0 0 1 64 56H220A20 20 0 0 0 220 16Z'/><path fill='%23D5AB48' d='M177.94 94.06A48 48 0 1 0 177.94 161.94A16 16 0 0 0 155.31 139.31A16 16 0 1 1 155.31 116.69A16 16 0 0 0 177.94 94.06Z'/></g></svg>" />
+  <style>/*CSS*/</style>
+</head>
+<body>
+  <canvas id="scene-canvas" aria-label="Ruangan TKP 3D"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="fx-layer" aria-hidden="true"></div>
+
+  <main id="app">
+    <div id="webgl-error" class="webgl-error hidden" role="alert">
+      <strong>Tampilan 3D tidak tersedia</strong>
+      <p>Browser ini menonaktifkan WebGL atau akselerasi grafis. Aktifkan akselerasi perangkat keras pada browser laptop untuk memainkan TKP 3D.</p>
+    </div>
+    <!-- Minimal Floating Top HUD (active case) -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-cluster hud-left">
+        <span id="hud-case-badge" class="case-badge">BERKAS 01</span>
+        <strong id="hud-case-title" class="hud-title"></strong>
+      </div>
+
+      <nav id="hud-stepper" class="hud-cluster stepper" aria-label="Tahap kasus">
+        <button class="step-btn" data-step="tkp">1. TKP</button>
+        <button class="step-btn" data-step="lab">2. Lab</button>
+        <button class="step-btn" data-step="interro">3. Interogasi</button>
+        <button class="step-btn" data-step="corkboard">4. Ungkap</button>
+      </nav>
+
+      <div class="hud-cluster hud-right">
+        <div class="score-pill" id="hud-score">0 / 150</div>
+        <button id="btn-notes" class="hud-icon-btn" aria-expanded="false" aria-controls="drawer-notes">
+          Catatan <span id="notes-count" class="count-tag">1</span>
+        </button>
+        <div class="menu-wrap">
+          <button id="btn-hud-gear" class="hud-icon-btn" aria-expanded="false" aria-controls="hud-menu-pop">Menu</button>
+          <div id="hud-menu-pop" class="popover-menu hidden" role="menu">
+            <button id="btn-mute" class="pop-item" role="menuitem">Suara: On</button>
+            <button id="btn-quality" class="pop-item" role="menuitem">Grafik: Tinggi</button>
+            <button id="btn-motion" class="pop-item" role="menuitem">Gerakan: Penuh</button>
+            <hr class="pop-sep" />
+            <button id="btn-menu" class="pop-item danger" role="menuitem">Kembali ke Layar Judul</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Full-Bleed 3D Title Screen -->
+    <section id="screen-title" class="screen-title">
+      <div class="title-top-bar">
+        <div class="hud-cluster">
+          <span class="title-stat-pill">Skor <strong id="title-total-score">0 / 450</strong></span>
+          <span class="title-stat-pill">Bintang <strong id="title-total-stars">0 / 9</strong></span>
+        </div>
+        <div class="hud-cluster">
+          <a id="btn-title-hub" class="hud-icon-btn" href="./index.html">Menu Utama</a>
+          <button id="btn-title-final" class="btn btn-brass btn-compact hidden">Rekap Riset</button>
+          <button id="btn-title-lb" class="hud-icon-btn" aria-expanded="false" aria-controls="title-lb-pop">Papan Skor</button>
+          <div class="menu-wrap">
+            <button id="btn-title-gear" class="hud-icon-btn" aria-expanded="false" aria-controls="title-gear-pop">Pengaturan</button>
+            <div id="title-gear-pop" class="popover-menu hidden" role="menu">
+              <button id="btn-title-mute" class="pop-item" role="menuitem">Suara: On</button>
+              <button id="btn-title-quality" class="pop-item" role="menuitem">Grafik: Tinggi</button>
+              <button id="btn-title-motion" class="pop-item" role="menuitem">Kurangi Gerakan: Mati</button>
+              <p class="pop-note">Panitia: Shift+R reset, Shift+U buka semua kasus</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="title-left-hero">
+        <h1>Detektif Second Account</h1>
+        <p class="title-sub">Pameran Riset MSPD Kelompok 6 SI-C. Bantu teman-temannya menemukan pemilik akun kedua misterius untuk menemani, bukan menghakimi.</p>
+
+        <div id="case-grid" class="case-dossier-list"></div>
+      </div>
+
+      <!-- Compact Lined Notepad Leaderboard Popover -->
+      <aside id="title-lb-pop" class="lb-popover hidden" aria-label="Papan Skor Expo">
+        <div class="notepad-head">
+          <h2>Papan Skor Expo</h2>
+          <button id="btn-close-lb" class="btn-mini" aria-label="Tutup papan skor">Tutup</button>
+        </div>
+        <ol id="leaderboard-list" class="lb-list"></ol>
+      </aside>
+    </section>
+
+    <!-- Case Intro Modal -->
+    <section id="screen-intro" class="screen modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+      <div class="manila-modal intro-modal">
+        <div class="intro-grid">
+          <div class="polaroid-post" id="intro-ig"></div>
+          <div class="intro-brief">
+            <div class="dossier-tag" id="intro-meta"></div>
+            <h2 id="intro-title"></h2>
+            <div class="client-slip" id="intro-client"></div>
+            <p class="intro-note" id="intro-note"></p>
+            <div class="modal-actions">
+              <button id="btn-intro-back" class="btn btn-ink-ghost">Kembali</button>
+              <button id="btn-start-tkp" class="btn btn-brass">Masuk ke TKP</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 1: TKP Criminal Case Sleek Bottom Tray -->
+    <section id="stage-tkp" class="stage-overlay hidden">
+      <div id="tkp-tutorial-banner" class="tutorial-slip hidden">
+        <strong>Panduan Kasus 1:</strong> Klik benda pertama yang berkilau di dinding belakang, atau tekan <strong>Petunjuk (Gratis)</strong>. Salah klik di Kasus 1 tidak mengurangi poin.
+      </div>
+
+      <div class="tkp-tray">
+        <div class="tray-meta">
+          <strong class="tray-title">Bukti TKP</strong>
+          <span id="tkp-progress-label" class="tray-prog">0 / 6</span>
+          <div id="tkp-combo" class="combo-pill hidden">Combo x2</div>
+        </div>
+        <ul id="tkp-checklist" class="tray-checklist"></ul>
+        <div class="tray-actions">
+          <button id="btn-hint" class="btn btn-brass">Petunjuk</button>
+          <button id="btn-to-lab" class="btn btn-sage hidden">Lanjut ke Lab</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 2: Forensic Cutting Mat Lab -->
+    <section id="stage-lab" class="stage-panel hidden" role="dialog" aria-modal="true" aria-labelledby="lab-title">
+      <div class="cutting-mat lab-card">
+        <div class="panel-header">
+          <div>
+            <div class="dossier-tag light">Tahap 2 · Meja Laboratorium Forensik</div>
+            <h2 id="lab-title"></h2>
+            <p id="lab-intro" class="mat-sub"></p>
+          </div>
+          <div id="lab-stamp" class="stamp hidden">COCOK</div>
+        </div>
+
+        <div class="lab-layout">
+          <div class="lab-evidence-col">
+            <div class="specimen-polaroid">
+              <span class="polaroid-cap">Bukti Kunci TKP</span>
+              <div id="lab-evidence-visual"></div>
+              <strong id="lab-evidence-name"></strong>
+              <div id="lab-evidence-traits" class="trait-list"></div>
+            </div>
+            <div class="lens-box">
+              <p class="lens-label">Nyalakan 3 lensa untuk membandingkan ciri:</p>
+              <div id="lab-lenses" class="lens-buttons"></div>
+            </div>
+          </div>
+
+          <div class="lab-samples-col">
+            <h3>Pilih sampel pembanding yang cocok di ketiga ciri</h3>
+            <div id="lab-samples" class="samples-grid"></div>
+            <p id="lab-feedback" class="feedback-line"></p>
+            <div class="panel-footer">
+              <button id="btn-to-interro" class="btn btn-brass hidden">Lanjut ke Interogasi</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 3: Borderless Visual-Novel Interrogation -->
+    <section id="stage-interro" class="stage-vn hidden">
+      <div class="vn-top">
+        <div id="suspect-tabs" class="suspect-tabs"></div>
+        <button id="btn-to-corkboard" class="btn btn-brass hidden">Lanjut ke Papan Rekap</button>
+      </div>
+
+      <div class="vn-stage">
+        <div class="vn-character-wrap">
+          <div class="vn-halo" aria-hidden="true"></div>
+          <div id="interro-portrait" class="vn-portrait"></div>
+        </div>
+
+        <div class="vn-bottom-dock">
+          <div class="vn-dialogue-paper">
+            <div class="vn-nameplate">
+              <strong id="interro-name"></strong>
+              <span id="interro-role"></span>
+            </div>
+            <div id="interro-dialogue" class="vn-text">
+              Pilih pertanyaan di bawah untuk memulai tanya jawab.
+            </div>
+          </div>
+          <div class="vn-lower-grid">
+            <div id="interro-questions" class="question-list"></div>
+            <aside class="vn-notepad">
+              <h3>Catatan Detektif</h3>
+              <ul id="interro-notes" class="notes-list"></ul>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage 4a: Physical Corkboard Recap -->
+    <section id="stage-corkboard" class="stage-panel hidden" role="dialog" aria-modal="true" aria-label="Papan Rekap Kasus">
+      <div class="cork-frame-outer">
+        <div class="cork-header-bar">
+          <div>
+            <div class="dossier-tag light">Semua Bukti Terkumpul</div>
+            <h2>Papan Rekap Kasus</h2>
+          </div>
+          <button id="btn-to-reveal" class="btn btn-brass">Lanjut ke Tahap Ungkap</button>
+        </div>
+        <div id="corkboard-board" class="corkboard-surface"></div>
+      </div>
+    </section>
+
+    <!-- Stage 4b: Reveal (2-step accusation on Manila Dossier) -->
+    <section id="stage-reveal" class="stage-panel hidden" role="dialog" aria-modal="true" aria-labelledby="reveal-heading">
+      <div class="manila-modal reveal-card">
+        <div class="panel-header">
+          <div>
+            <div class="dossier-tag">Tahap 4 · Ungkap Pemilik Akun</div>
+            <h2 id="reveal-heading">Langkah 1 dari 2: Siapa pemilik akun kedua ini?</h2>
+          </div>
+        </div>
+        <div id="reveal-step1" class="reveal-step"></div>
+        <div id="reveal-step2" class="reveal-step hidden"></div>
+        <p id="reveal-feedback" class="feedback-line"></p>
+      </div>
+    </section>
+
+    <!-- Case Solved Report -->
+    <section id="stage-solved" class="stage-panel hidden" role="dialog" aria-modal="true" aria-labelledby="solved-title">
+      <div class="manila-modal solved-card">
+        <div class="solved-top">
+          <div class="stamp stamp-big">TERUNGKAP</div>
+          <div id="solved-stars" class="stars-row"></div>
+          <h2 id="solved-title"></h2>
+          <div id="solved-breakdown" class="breakdown-row"></div>
+        </div>
+
+        <div id="solved-dialogue" class="reveal-dialogue"></div>
+
+        <div class="research-card" id="solved-research"></div>
+
+        <div class="modal-actions">
+          <a id="btn-solved-hub" class="btn btn-ink-ghost" href="./index.html">Main Game Lain</a>
+          <button id="btn-solved-menu" class="btn btn-ink-ghost">Kembali ke Menu</button>
+          <button id="btn-solved-next" class="btn btn-brass">Lanjut ke Kasus Berikutnya</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final Summary & Expo Leaderboard -->
+    <section id="screen-final" class="screen modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Rekap Penyelidikan Akhir">
+      <div class="manila-modal final-modal">
+        <div class="dossier-tag">Rekap Penyelidikan · 3 Kasus Selesai</div>
+        <h2>Semua Akun Kedua Terungkap</h2>
+        <div class="final-score-banner">
+          <div><span>Skor Total</span><strong id="final-score">0 / 450</strong></div>
+          <div><span>Total Bintang</span><strong id="final-stars">0 / 9</strong></div>
+        </div>
+        <div id="final-cases" class="final-cases-row"></div>
+        <div class="final-coping-box">
+          <h3>Strategi Coping Valid dari Riset</h3>
+          <div id="final-coping-tags" class="coping-tags"></div>
+        </div>
+        <div id="final-closing" class="closing-card"></div>
+
+        <form id="lb-form" class="lb-form">
+          <label for="lb-initials">Simpan ke Papan Skor Expo (3 huruf inisial):</label>
+          <div class="lb-input-row">
+            <input id="lb-initials" type="text" maxlength="3" placeholder="SI6" autocomplete="off" />
+            <button type="submit" class="btn btn-brass">Simpan Skor</button>
+          </div>
+          <span id="lb-saved-msg" class="lb-saved"></span>
+        </form>
+
+        <div class="modal-actions">
+          <a id="btn-final-hub" class="btn btn-ink-ghost" href="./index.html">Main Game Lain</a>
+          <button id="btn-final-reset" class="btn btn-ink-ghost">Main Ulang dari Awal</button>
+          <button id="btn-final-menu" class="btn btn-brass">Kembali ke Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide-out Notebook Drawer -->
+    <aside id="drawer-notes" class="notes-drawer hidden" aria-label="Buku Catatan Detektif">
+      <div class="drawer-head">
+        <h3>Buku Catatan Detektif</h3>
+        <button id="btn-close-notes" class="btn btn-ink-ghost btn-compact">Tutup</button>
+      </div>
+      <ul id="drawer-notes-list" class="notes-list"></ul>
+    </aside>
+
+    <!-- Expo Inactivity Reset Modal -->
+    <div id="idle-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Konfirmasi Aktivitas">
+      <div class="manila-modal idle-box">
+        <h3>Masih ada yang bermain?</h3>
+        <p>Layar akan kembali ke menu utama dalam <strong id="idle-countdown">10</strong> detik.</p>
+        <button id="btn-idle-stay" class="btn btn-brass">Lanjut Main</button>
+      </div>
+    </div>
+  </main>
+
+  <script>/*JS*/</script>
+</body>
+</html>

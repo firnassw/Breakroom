@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 256" width="920" height="256" role="img" aria-labelledby="title">
+  <title id="title">Coping Corner — Horizontal Dark Surface</title>
+  <g id="symbol">
+    <path fill="#FBF6EA" d="M 214 20 H 48 A 24 24 0 0 0 24 44 V 212 A 24 24 0 0 0 48 236 H 214 A 18 18 0 0 0 214 200 H 70 A 10 10 0 0 1 60 190 V 66 A 10 10 0 0 1 70 56 H 214 A 18 18 0 0 0 214 20 Z"/>
+    <path fill="#D5AB48" d="M 173.94 94.06 A 48 48 0 1 0 173.94 161.94 A 15 15 0 0 0 152.73 140.73 A 18 18 0 1 1 152.73 115.27 A 15 15 0 0 0 173.94 94.06 Z"/>
+  </g>
+  <g id="wordmark">
+    <text x="296" y="154" font-family="Georgia, 'Palatino Linotype', serif" font-size="84" font-weight="700" letter-spacing="-1" fill="#FBF6EA">Coping Corner</text>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+node_modules/
+screenshots/
+.agents/
+anti-slop/
+logo/concepts/
+*.log
+.env
+.DS_Store
+Thumbs.db

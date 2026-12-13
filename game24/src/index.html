@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07140e" />
+  <title>24 | Game Kartu 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'><rect width='256' height='256' rx='56' fill='%2313412B'/><g transform='translate(40.96 40.96) scale(0.68)'><path fill='%23FBF6EA' d='M220 16H40A24 24 0 0 0 16 40V216A24 24 0 0 0 40 240H220A20 20 0 0 0 220 200H64A8 8 0 0 1 56 192V64A8 8 0 0 1 64 56H220A20 20 0 0 0 220 16Z'/><path fill='%23D5AB48' d='M177.94 94.06A48 48 0 1 0 177.94 161.94A16 16 0 0 0 155.31 139.31A16 16 0 1 1 155.31 116.69A16 16 0 0 0 177.94 94.06Z'/></g></svg>" />
+  <style>/*CSS*/</style>
+</head>
+<body>
+  <canvas id="scene-canvas" aria-label="Meja Kartu 3D"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <main id="app">
+    <div id="webgl-error" class="webgl-error hidden" role="alert">
+      <strong>Mode 3D tidak tersedia</strong>
+      <p>Browser ini menonaktifkan WebGL. Game tetap berjalan penuh dalam tampilan kartu datar.</p>
+    </div>
+
+    <!-- Setup (Full-Bleed 3D Hero on right, briefing + start on left) -->
+    <section id="screen-setup" class="screen screen-setup">
+      <div class="setup-panel">
+        <div class="setup-top-row">
+          <div class="brand-lockup">
+            <span class="brand-chip">24</span>
+            <span class="brand-name-inline">Kartu 24</span>
+            <span id="mp-ws-badge" class="mp-ws-badge hidden">Online</span>
+          </div>
+          <a id="btn-setup-hub" class="hub-back-link" href="./index.html">Menu Utama</a>
+        </div>
+
+        <header class="setup-head">
+          <h1>Game Kartu 24</h1>
+          <p class="lead">Susun 4 angka di meja jadi tepat <strong>24</strong> memakai <code>+ − × ÷</code> dan kurung.</p>
+        </header>
+
+        <ol class="rules-deck">
+          <li><span class="rule-num">1</span><span>Tiap ronde keluar 4 kartu (As = 1) dengan waktu 60 detik.</span></li>
+          <li><span class="rule-num">2</span><span>Klik buzzer, tekan Spasi, atau ketuk tombol merahnya jika tahu caranya.</span></li>
+          <li><span class="rule-num">3</span><span>Penekan terakhir menunjuk pemain lain untuk mengetik rumus.</span></li>
+          <li><span class="rule-num">4</span><span>Rumus benar: penunjuk hilang 1 nyawa. Salah/habis waktu: yang ditunjuk hilang 1 nyawa.</span></li>
+        </ol>
+
+        <div id="mp-lobby" class="mp-lobby hidden">
+          <div class="lobby-grid">
+            <div class="lobby-qr-col">
+              <div id="qr-box" class="qr-box" aria-label="QR Code Gabung Room"></div>
+              <div class="mp-room-pill">Room <strong id="mp-room-code">----</strong></div>
+              <p class="mp-sub">Scan pakai kamera HP</p>
+            </div>
+
+            <div class="lobby-seats-col">
+              <div class="mp-players-head">
+                <strong>Kursi pemain</strong>
+                <span class="seat-counter"><span id="mp-count">0</span> / 4</span>
+              </div>
+              <ul id="mp-players-list" class="mp-seats"></ul>
+              <p id="mp-error" class="hint mp-err" role="alert"></p>
+
+              <div class="mp-actions">
+                <button id="btn-mp-start" class="btn btn-primary" type="button" disabled>Mulai</button>
+                <button id="btn-mp-demo" class="btn btn-ghost btn-sm" type="button" disabled>Lawan bot</button>
+              </div>
+
+              <details id="host-settings" class="host-settings">
+                <summary>Pengaturan host</summary>
+                <div class="settings-body">
+                  <div class="qr-url-wrap">
+                    <span class="qr-lbl">Link gabung HP</span>
+                    <div class="url-copy-row">
+                      <code id="mp-join-url" class="qr-url"></code>
+                      <button id="btn-copy-url" class="btn btn-ghost btn-sm" type="button">Salin</button>
+                    </div>
+                  </div>
+                  <div class="tunnel-row">
+                    <input id="tunnel-url-input" type="url" placeholder="https://xxx.trycloudflare.com" autocomplete="off" />
+                    <button id="btn-tunnel-apply" class="btn btn-ghost btn-sm" type="button">Pakai URL</button>
+                  </div>
+                  <p id="tunnel-hint" class="hint">URL otomatis terisi saat Cloudflare tunnel atau LAN dipakai.</p>
+                  <label class="laptop-toggle">
+                    <input id="mp-laptop-toggle" type="checkbox" />
+                    <span>Ikut main di laptop</span>
+                  </label>
+                  <div id="mp-laptop-name-row" class="laptop-name-row hidden">
+                    <input id="mp-laptop-name" type="text" maxlength="12" value="Laptop" placeholder="Nama pemain laptop" autocomplete="off" />
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <form id="setup-form" class="setup-form">
+          <label for="name-input">Nama pemainmu</label>
+          <div class="setup-row">
+            <input id="name-input" type="text" maxlength="12" value="Kamu" autocomplete="off" />
+            <button type="submit" class="btn btn-primary">Mulai main</button>
+          </div>
+          <div class="demo-foot-row">
+            <p class="hint">Mode demo: 1 pemain + 3 lawan simulasi (3 nyawa tiap pemain).</p>
+            <button id="btn-switch-mp" class="btn-link hidden" type="button">Pakai Buzzer HP (QR)</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Round HUD & Floating Side/Bottom Dock over 3D Table -->
+    <section id="screen-round" class="screen screen-round hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand-lockup hud-pill">
+            <span class="brand-chip">24</span>
+            <span id="round-label" class="round-label">Ronde 1</span>
+          </div>
+          <span id="mp-room-chip" class="mp-room-chip hidden">Room ----</span>
+        </div>
+        <button id="btn-quit" class="btn btn-ghost btn-sm" type="button">Keluar</button>
+      </header>
+
+      <ul id="players" class="players" aria-label="Daftar pemain"></ul>
+
+      <div class="round-arena">
+        <div class="table-overlay">
+          <!-- 2D fallback cards only visible if WebGL is unavailable -->
+          <div id="cards" class="cards fallback-cards" aria-label="Kartu ronde ini"></div>
+
+          <div id="round-timer" class="timer" aria-live="off">
+            <div class="timer-head">
+              <span class="timer-label">
+                <svg class="clock-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <polyline points="12 7 12 12 15.5 14"></polyline>
+                </svg>
+                <span id="timer-text">Sisa waktu 60 detik</span>
+              </span>
+            </div>
+            <div class="timer-track"><div id="timer-fill" class="timer-fill"></div></div>
+          </div>
+        </div>
+
+        <div id="dock" class="dock">
+          <!-- Buzzer action (3D dome on canvas + tactile Space/click bar) -->
+          <div id="dock-buzz" class="dock-buzz">
+            <button id="btn-buzz" class="buzzer-cta" type="button">
+              <span class="buzzer-main">TEKAN</span>
+              <span class="buzzer-sub">klik di sini / 3D buzzer / Spasi</span>
+            </button>
+            <p id="buzz-note" class="dock-note" aria-live="polite"></p>
+          </div>
+
+          <!-- Order + pointing -->
+          <div id="dock-order" class="sheet hidden">
+            <h2 class="sheet-title">Urutan menekan buzzer</h2>
+            <ol id="order-list" class="order-list"></ol>
+            <p id="point-prompt" class="sheet-prompt" aria-live="polite"></p>
+            <div id="point-buttons" class="point-buttons"></div>
+          </div>
+
+          <!-- Explanation -->
+          <div id="dock-explain" class="sheet hidden">
+            <div class="explain-head">
+              <h2 id="explain-title" class="sheet-title">Susun rumus = 24</h2>
+            </div>
+            <div id="explain-timer-wrap" class="explain-timer-box" aria-live="off">
+              <div class="explain-timer-row">
+                <svg class="clock-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <polyline points="12 7 12 12 15.5 14"></polyline>
+                </svg>
+                <span id="explain-timer" aria-label="Sisa waktu menyusun rumus">Sisa waktu 45 detik</span>
+              </div>
+              <div class="timer-track"><div id="explain-timer-fill" class="timer-fill"></div></div>
+            </div>
+            <input id="formula" class="formula" type="text" inputmode="none" autocomplete="off" spellcheck="false"
+              aria-label="Rumus" placeholder="Ketuk kartu 3D/keypad, lalu = Hitung..." />
+            <div id="step-trail" class="step-trail" aria-live="polite"></div>
+            <p id="formula-error" class="formula-error" role="alert"></p>
+            <div id="keypad" class="keypad">
+              <div id="keypad-cards" class="keypad-row keypad-cards"></div>
+              <div class="keypad-row">
+                <button type="button" class="key key-op" data-insert="+">+</button>
+                <button type="button" class="key key-op" data-insert="−">−</button>
+                <button type="button" class="key key-op" data-insert="×">×</button>
+                <button type="button" class="key key-op" data-insert="÷">÷</button>
+              </div>
+              <div class="keypad-row">
+                <button type="button" class="key key-paren" data-insert="(">(</button>
+                <button type="button" class="key key-paren" data-insert=")">)</button>
+                <button type="button" class="key key-soft" id="key-back" aria-label="Hapus satu">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+                    <line x1="18" y1="9" x2="12" y2="15"></line>
+                    <line x1="12" y1="9" x2="18" y2="15"></line>
+                  </svg>
+                </button>
+                <button type="button" class="key key-soft" id="key-clear">Hapus</button>
+              </div>
+            </div>
+            <div class="explain-actions">
+              <button id="key-eval" class="key key-eval" type="button" disabled title="Hitung bagian ini dulu (=)">= Hitung</button>
+              <button id="btn-submit" class="btn btn-primary btn-xl" type="button">Kirim rumus</button>
+            </div>
+          </div>
+
+          <!-- Result -->
+          <div id="dock-result" class="sheet result-sheet hidden">
+            <div class="result-top">
+              <p id="result-verdict" class="verdict"></p>
+              <p id="result-detail" class="result-flow"></p>
+            </div>
+            <div class="result-divider"></div>
+            <div class="result-solution-row">
+              <span id="result-formula-label" class="solution-label">Rumus yang benar</span>
+              <span id="result-solution" class="solution-expr"></span>
+            </div>
+            <div class="result-divider"></div>
+            <div class="result-order-row">
+              <span class="result-subhead">Urutan tekan</span>
+              <ol id="result-order" class="result-chips"></ol>
+            </div>
+            <button id="btn-next" class="btn btn-primary btn-xl" type="button">Ronde berikutnya</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game over -->
+    <section id="screen-over" class="screen screen-over hidden">
+      <div class="over-wrap">
+        <div class="crown-badge" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M5 16L3 6l5.5 4.5L12 4l3.5 6.5L21 6l-2 10H5zm0 2h14v2H5v-2z"></path>
+          </svg>
+        </div>
+        <h1 id="over-title">Pemenang</h1>
+        <ol id="over-list" class="over-list"></ol>
+        <button id="btn-again" class="btn btn-primary btn-xl" type="button">Main lagi</button>
+        <button id="btn-back-lobby" class="btn btn-ghost btn-xl hidden" type="button">Ganti Pemain (Lobi QR)</button>
+        <a id="btn-hub" class="btn btn-ghost btn-xl" href="./index.html">Main Game Lain</a>
+      </div>
+    </section>
+  </main>
+  <script>/*JS*/</script>
+</body>
+</html>

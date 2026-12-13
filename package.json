@@ -1,0 +1,22 @@
+{
+  "name": "coping-corner",
+  "version": "1.0.0",
+  "description": "Coping Corner — Expo Games MSPD Kelompok 6 SI-C: Detektif Second Account & Game Kartu 24 Multiplayer",
+  "main": "server/index.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server/index.js",
+    "expo": "node server/index.js --tunnel",
+    "test": "node tests/qr.test.mjs && node tests/logic.test.mjs && node tests/game24.logic.test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.2",
+    "sharp": "^0.35.6",
+    "three": "^0.187.0"
+  }
+}

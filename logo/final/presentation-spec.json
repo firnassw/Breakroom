@@ -1,0 +1,35 @@
+{
+  "brand": "Coping Corner",
+  "tagline": "Ruang jeda & arena game expo MSPD Kelompok 6 SI-C",
+  "brief": "Identitas visual booth pameran riset kesehatan mental mahasiswa (second account & coping stres akademik) dengan dua mini-game interaktif: Detektif Second Account dan Kartu 24.",
+  "adjectives": ["hangat", "aman", "taktil", "cerdas"],
+  "criteria": "Mudah dibaca mulai 16 px hingga banner stan expo, selaras dengan palet meja kayu walnut & felt zamrud, dan kuat di versi satu warna.",
+  "industry": "event",
+  "nav": ["Detektif", "Kartu 24", "Tentang Riset"],
+  "brand_color": "#13412B",
+  "greyscale": false,
+  "designer": "MSPD Kelompok 6 SI-C",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Sudut Aman",
+      "symbol": "coping-corner-symbol-color.svg",
+      "lockup": "coping-corner-horizontal-color.svg",
+      "symbol_on_tile": "coping-corner-symbol-small-dark.svg",
+      "lockup_on_dark": "coping-corner-horizontal-dark.svg",
+      "tile_color": "#13412B",
+      "idea": "Huruf C luar yang bersudut (Corner) memeluk C dalam yang melingkar (Coping) sebagai ruang jeda yang aman.",
+      "rationale": [
+        "Langsung terbaca sebagai monogram CC tanpa bergantung teks tambahan",
+        "Kontras sudut tegas dan lengkung tenang mencerminkan transisi dari tekanan kuliah ke jeda aman",
+        "Potongan tebal khusus (small-size cut) menjaga keterbacaan penuh sampai 16 px"
+      ]
+    }
+  ],
+  "recommendation": "Sudut Aman siap dipakai di seluruh media expo: header hub web, favicon tab browser, stiker booth, badge panitia, dan spanduk stan.",
+  "next_steps": [
+    "Terpasang langsung di halaman Coping Corner & favicon browser",
+    "Gunakan variants/ untuk favicon, app-icon, stiker satu warna, dan cetak ukuran besar",
+    "Jika dicetak/cutting stiker vektor, konversi teks lockup ke path (Outline Stroke)"
+  ]
+}
