@@ -152,4 +152,6 @@ Lihat aset siap cetak dan aturan pemakaian lengkap di **[Panduan Brand](logo/fin
 
 ## Tim & Catatan Riset
 
-Dikembangkan oleh **MSPD Kelompok 6 SI-C** untuk pameran riset kesehatan mental mahasiswa. Seluruh nama tokoh, akun, dan alur kejadian di dalam *Detektif Second Account* bersifat **fiktif**.
+Dikembangkan oleh **MSPD Kelompok 6 SI-C** untuk pameran riset kesehatan mental mahasiswa.
+
+Anggota kelompok: Muhammad Fakhir Andito (ketua), Wahid Firnas Atsal, Mahdiya Arkaris Putri, Najwa Alifa Ramadhani, Azizah Azzahra Ramadhani Adnan, dan Deavera Nirwana. Seluruh nama tokoh, akun, dan alur kejadian di dalam *Detektif Second Account* bersifat **fiktif**.
