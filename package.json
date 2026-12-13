@@ -1,25 +1,29 @@
 {
   "name": "coping-corner",
   "version": "1.0.0",
-  "description": "Coping Corner \u2014 Expo Games MSPD Kelompok 6 SI-C: Detektif Second Account & Game Kartu 24 Multiplayer",
+  "description": "Coping Corner — Expo Games MSPD Kelompok 6 SI-C: Detektif Second Account & Game Kartu 24 Multiplayer",
   "main": "server/index.ts",
   "scripts": {
     "build": "node build.mjs",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p cloudflare/tsconfig.json",
     "start": "node server/index.ts",
     "expo": "node server/index.ts --tunnel",
-    "test": "node tests/qr.test.mjs && node tests/logic.test.mjs && node tests/game24.logic.test.mjs && node tests/room.auth.test.mjs"
+    "test": "node tests/qr.test.mjs && node tests/logic.test.mjs && node tests/game24.logic.test.mjs && node tests/room.auth.test.mjs && node tests/cloudflare.room.test.mjs",
+    "dev:cf": "wrangler dev -c cloudflare/wrangler.toml",
+    "deploy:cf": "npm run build && wrangler deploy -c cloudflare/wrangler.toml"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.65.2",
     "three": "^0.187.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.173.1"
   },
   "engines": {
     "node": ">=22.18"

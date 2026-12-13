@@ -1,0 +1,25 @@
+# Coping Corner — Cloudflare Workers + Durable Objects (Kartu 24 online).
+# Deploy sekali:  npx wrangler login && npm run deploy:cf
+# Auto-deploy: hubungkan repo ini di dashboard Cloudflare > Workers & Pages >
+# coping-corner > Settings > Build (Workers Builds), build command
+# "npm run build", deploy command "npx wrangler deploy -c cloudflare/wrangler.toml".
+name = "coping-corner"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Static hub / Detektif / Kartu 24 / buzzer bundles built into ../dist.
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "none"
+html_handling = "none"
+
+# One Durable Object instance per Kartu 24 room code.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Kartu24Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Kartu24Room"]

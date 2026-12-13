@@ -677,24 +677,46 @@ function sendHost(msg) {
   return false;
 }
 
-function connectHostWs() {
+let hostWsConnecting = false;
+
+async function connectHostWs() {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+  if (hostWsConnecting) return;
+  hostWsConnecting = true;
+
+  let savedRoom = '';
+  let savedHostToken = '';
+  try {
+    savedRoom = sessionStorage.getItem('g24_host_room') || '';
+    savedHostToken = sessionStorage.getItem('g24_host_token') || '';
+  } catch {}
+
+  // No saved room: reserve one first so the WebSocket can be routed to that
+  // room (Cloudflare Durable Object per room code; Node server accepts too).
+  if (!savedRoom || !savedHostToken) {
+    try {
+      const res = await fetch('/api/rooms', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        savedRoom = data.roomCode || '';
+        savedHostToken = data.hostToken || '';
+        try {
+          sessionStorage.setItem('g24_host_room', savedRoom);
+          sessionStorage.setItem('g24_host_token', savedHostToken);
+        } catch {}
+      }
+    } catch {}
+  }
 
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  hostWs = new WebSocket(`${proto}//${location.host}/ws`);
+  hostWs = new WebSocket(
+    `${proto}//${location.host}/ws${savedRoom ? `?room=${encodeURIComponent(savedRoom)}` : ''}`
+  );
 
   hostWs.addEventListener('open', () => {
+    hostWsConnecting = false;
     el.btnSwitchMp.classList.remove('hidden');
     el.mpWsBadge.textContent = 'Online';
-    let savedRoom = '';
-    let savedHostToken = '';
-    try {
-      savedRoom = sessionStorage.getItem('g24_host_room') || '';
-      savedHostToken = sessionStorage.getItem('g24_host_token') || '';
-    } catch {
-      savedRoom = '';
-      savedHostToken = '';
-    }
     sendHost({ type: 'host_init', roomCode: savedRoom, hostToken: savedHostToken });
   });
 
@@ -738,10 +760,11 @@ function connectHostWs() {
         // Saved room belongs to another host session; start a fresh room.
         try {
           sessionStorage.removeItem('g24_host_room');
-      sessionStorage.removeItem('g24_host_token');
           sessionStorage.removeItem('g24_host_token');
         } catch {}
-        sendHost({ type: 'host_init', roomCode: '', hostToken: '' });
+        hostWsConnecting = false;
+        try { hostWs.close(); } catch {}
+        setTimeout(connectHostWs, 300);
         return;
       }
       el.mpError.textContent = msg.message || '';
@@ -749,6 +772,7 @@ function connectHostWs() {
   });
 
   hostWs.addEventListener('close', () => {
+    hostWsConnecting = false;
     el.mpWsBadge.textContent = 'Putus...';
     setTimeout(connectHostWs, 1200);
   });

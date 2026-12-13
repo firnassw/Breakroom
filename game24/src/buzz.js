@@ -139,7 +139,7 @@ function updateConnBadge(ok, text) {
 
 function connectWs() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  ws = new WebSocket(`${proto}//${location.host}/ws`);
+  ws = new WebSocket(`${proto}//${location.host}/ws${roomCode ? `?room=${encodeURIComponent(roomCode)}` : ''}`);
 
   ws.addEventListener('open', () => {
     updateConnBadge(true, roomCode ? `Terhubung, room ${roomCode}` : 'Terhubung');
