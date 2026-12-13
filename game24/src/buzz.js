@@ -1,6 +1,6 @@
 // Mobile buzzer controller for Game Kartu 24 (real-time WebSocket client).
-import { checkFormula } from './parser.js';
-import { createStepBuilder, renderPoolHtml, renderStepsHtml, syncEvalButton, formatDraftSummary, applyCountdownUI } from './exprStep.js';
+import { checkFormula } from './parser.ts';
+import { createStepBuilder, renderPoolHtml, renderStepsHtml, syncEvalButton, formatDraftSummary, applyCountdownUI } from './exprStep.ts';
 
 const $ = (sel) => document.querySelector(sel);
 const el = {

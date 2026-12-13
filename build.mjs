@@ -1,24 +1,42 @@
 // Bundles Hub, Detektif Second Account, Game Kartu 24 Host, and Phone Buzzer into dist/
+// Output: one self-contained HTML file per game (zero CDN, works offline).
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 
+// Conservative HTML minify: strip comments and collapse whitespace between
+// tags. Inline <script>/<style> bodies are injected after this step, and the
+// templates contain no <pre>/<textarea>, so visible text is unaffected.
+function minifyHtml(html) {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/>\s+</g, '><')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 async function bundleHtml({ entry, cssPath, htmlPath, outPath, replacements = [] }) {
-  const result = await esbuild.build({
-    entryPoints: [entry],
-    bundle: true,
-    minify: true,
-    format: 'iife',
-    target: 'es2020',
-    write: false,
-    legalComments: 'eof',
-    loader: { '.webp': 'dataurl', '.jpg': 'dataurl', '.png': 'dataurl' },
-  });
+  const [result, cssResult] = await Promise.all([
+    esbuild.build({
+      entryPoints: [entry],
+      bundle: true,
+      minify: true,
+      treeShaking: true,
+      format: 'iife',
+      target: 'es2022',
+      write: false,
+      legalComments: 'eof',
+      loader: { '.webp': 'dataurl', '.jpg': 'dataurl', '.png': 'dataurl' },
+    }),
+    esbuild.transform(fs.readFileSync(cssPath, 'utf8'), {
+      loader: 'css',
+      minify: true,
+      target: 'es2022',
+    }),
+  ]);
 
   const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-  const css = fs.readFileSync(cssPath, 'utf8');
-  let html = fs
-    .readFileSync(htmlPath, 'utf8')
-    .replace('/*CSS*/', () => css)
+  let html = minifyHtml(fs.readFileSync(htmlPath, 'utf8'))
+    .replace('/*CSS*/', () => cssResult.code)
     .replace('/*JS*/', () => js);
   for (const [token, value] of replacements) {
     html = html.replace(token, () => value);

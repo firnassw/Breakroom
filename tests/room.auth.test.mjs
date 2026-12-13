@@ -1,8 +1,8 @@
 // Host-auth, player cap, room cleanup, and WS fragment cap tests.
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { RoomManager, MAX_PLAYERS_PER_ROOM, ROOM_IDLE_TTL_MS } from '../server/room.js';
-import { WsClient, MAX_MESSAGE_BYTES } from '../server/ws.js';
+import { RoomManager, MAX_PLAYERS_PER_ROOM, ROOM_IDLE_TTL_MS } from '../server/room.ts';
+import { WsClient, MAX_MESSAGE_BYTES } from '../server/ws.ts';
 
 class FakeWs extends EventEmitter {
   constructor() {

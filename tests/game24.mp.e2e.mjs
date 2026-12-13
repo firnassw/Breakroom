@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
-import { startServer } from '../server/index.js';
-import { solve } from '../game24/src/solver.js';
-import { checkFormula } from '../game24/src/parser.js';
+import { startServer } from '../server/index.ts';
+import { solve } from '../game24/src/solver.ts';
+import { checkFormula } from '../game24/src/parser.ts';
 
 const chromePaths = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',

@@ -1,12 +1,13 @@
 {
   "name": "coping-corner",
   "version": "1.0.0",
-  "description": "Coping Corner — Expo Games MSPD Kelompok 6 SI-C: Detektif Second Account & Game Kartu 24 Multiplayer",
-  "main": "server/index.js",
+  "description": "Coping Corner \u2014 Expo Games MSPD Kelompok 6 SI-C: Detektif Second Account & Game Kartu 24 Multiplayer",
+  "main": "server/index.ts",
   "scripts": {
     "build": "node build.mjs",
-    "start": "node server/index.js",
-    "expo": "node server/index.js --tunnel",
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "node server/index.ts",
+    "expo": "node server/index.ts --tunnel",
     "test": "node tests/qr.test.mjs && node tests/logic.test.mjs && node tests/game24.logic.test.mjs && node tests/room.auth.test.mjs"
   },
   "keywords": [],
@@ -14,8 +15,13 @@
   "license": "ISC",
   "type": "module",
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.65.2",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

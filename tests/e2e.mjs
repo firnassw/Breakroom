@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
-import { CASES } from '../src/data.js';
+import { CASES } from '../src/data.ts';
 
 const chromePaths = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',

@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
-import { checkFormula } from '../game24/src/parser.js';
-import { solve } from '../game24/src/solver.js';
+import { checkFormula } from '../game24/src/parser.ts';
+import { solve } from '../game24/src/solver.ts';
 
 const chromePaths = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { solve, dealSolvable } from '../game24/src/solver.js';
-import { checkFormula, evalExpr } from '../game24/src/parser.js';
-import { createStepBuilder, formatStepValue } from '../game24/src/exprStep.js';
+import { solve, dealSolvable } from '../game24/src/solver.ts';
+import { checkFormula, evalExpr } from '../game24/src/parser.ts';
+import { createStepBuilder, formatStepValue } from '../game24/src/exprStep.ts';
 import {
   ROUND_MS,
   createGame,
@@ -15,7 +15,7 @@ import {
   resolveExplanation,
   winner,
   isActive,
-} from '../game24/src/engine.js';
+} from '../game24/src/engine.ts';
 
 // 1. Offline bundle & security check (no CDN, no eval, no new Function)
 const distHtml = fs.readFileSync('dist/game-24.html', 'utf8');
