@@ -140,7 +140,7 @@ export interface StartedServer {
 export async function startServer({
   port = 3000,
   host = '0.0.0.0',
-  publicUrl = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || null,
+  publicUrl = process.env.PUBLIC_URL || (process.env.SPACE_HOST ? `https://${process.env.SPACE_HOST}` : null),
   tunnel = false,
   testMode = process.env.GAME24_TEST_MODE === '1',
 }: StartServerOptions = {}): Promise<StartedServer> {
@@ -289,7 +289,7 @@ const isMain = entryPoint !== undefined && import.meta.url === pathToFileURL(ent
 if (isMain) {
   const args = process.argv.slice(2);
   let port = Number(process.env.PORT || 3000);
-  let publicUrl = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || null;
+  let publicUrl = process.env.PUBLIC_URL || (process.env.SPACE_HOST ? `https://${process.env.SPACE_HOST}` : null);
   let tunnel = false;
 
   for (let i = 0; i < args.length; i++) {

@@ -1,3 +1,13 @@
+---
+title: Coping Corner
+emoji: 🃏
+colorFrom: green
+colorTo: yellow
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 <div align="center">
 
 <picture>
@@ -77,7 +87,7 @@ Permainan kartu klasik untuk **3+ pemain** di mana layar laptop menjadi meja uta
 ## Demo Publik
 
 - **Hub + Detektif Second Account (statis):** live di https://coping-corner.vercel.app (Vercel, root directory `dist`). Detektif langsung bisa dimainkan dari browser.
-- **Kartu 24 Multiplayer:** butuh server WebSocket persisten, jadi tidak bisa di Vercel. Blueprint Render sudah disiapkan di `render.yaml`: buka Render, pilih **New > Blueprint**, hubungkan repo ini, lalu Apply. Server membaca `PORT` dan `RENDER_EXTERNAL_URL` otomatis, jadi QR buzzer langsung mengarah ke URL Render. Tier gratis Render tidur saat tidak dipakai, pemain pertama mungkin menunggu server bangun.
+- **Kartu 24 Multiplayer:** butuh server WebSocket persisten, jadi tidak bisa di Vercel. Server-nya disiapkan untuk **Hugging Face Spaces** (Docker SDK, gratis tanpa kartu kredit): `Dockerfile` di root menjalankan server di port 7860, dan workflow `.github/workflows/sync-to-hf.yml` menyinkronkan repo ini ke Space setiap push ke `main`. Sekali setup: buat akun Hugging Face, buat Space baru (SDK: Docker, hardware CPU basic gratis), buat access token write, lalu di GitHub repo ini isi secret `HF_TOKEN` dan variable `HF_SPACE_ID` (format `username/nama-space`) di Settings > Secrets and variables > Actions. Setelah itu deploy berjalan otomatis tiap push. QR buzzer otomatis mengarah ke URL Space lewat `SPACE_HOST`. Space gratis tidur setelah sekitar 48 jam tanpa trafik, pemain pertama mungkin menunggu server bangun.
 
 ## Cara Menjalankan
 
