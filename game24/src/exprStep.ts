@@ -1,9 +1,75 @@
 // Step-by-step formula builder for Game 24.
 // Lets players calculate sub-expressions (e.g. 9 + 2 = 11, then × 2) without typing parentheses,
 // while tracking original card indices and expanding to a safe original-card expression on submit.
-import { evalExpr, formatNum } from './parser.js';
+import { evalExpr, formatNum } from './parser.ts';
 
-export function formatStepValue(v) {
+export interface StepToken {
+  id: number;
+  val: number;
+  label: string;
+  expr: string;
+  cards: number[];
+  suitIdx: number;
+  isResult: boolean;
+  fromText: string;
+}
+
+export interface PoolToken extends StepToken {
+  usedInSeq: boolean;
+}
+
+export type StepPreview =
+  | { canEval: true; value: number; label: string }
+  | { canEval: false; reason?: string };
+
+export type EvaluateStepResult =
+  | { ok: true; token: StepToken }
+  | { ok: false; reason: string };
+
+export interface StepBuilder {
+  getPool(): PoolToken[];
+  getSteps(): string[];
+  getDisplayText(): string;
+  getExpandedExpr(): string;
+  getPreview(): StepPreview;
+  getUsedOriginalFlags(): boolean[];
+  addTokenById(id: number): boolean;
+  addOriginalCard(cardIdx: number): boolean;
+  addOp(ch: string): boolean;
+  evaluateStep(): EvaluateStepResult;
+  backspace(): void;
+  clearAll(): void;
+  setManualText(text: string): void;
+}
+
+export interface CountdownUiOptions {
+  wrapEl?: HTMLElement | null | undefined;
+  textEl?: HTMLElement | null | undefined;
+  fillEl?: HTMLElement | null | undefined;
+  leftMs?: number | null | undefined;
+  totalMs?: number | null | undefined;
+  active?: boolean | undefined;
+}
+
+interface TokenSeqItem {
+  type: 'tok';
+  id: number;
+}
+
+interface OpSeqItem {
+  type: 'op';
+  ch: string;
+}
+
+type SeqItem = TokenSeqItem | OpSeqItem;
+
+interface HistoryEntry {
+  prevPool: StepToken[];
+  prevSeq: SeqItem[];
+  summary: string;
+}
+
+export function formatStepValue(v: number): string {
   if (!Number.isFinite(v)) return 'tak terdefinisi';
   if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
   for (let d = 2; d <= 100; d++) {
@@ -13,11 +79,11 @@ export function formatStepValue(v) {
   return formatNum(v);
 }
 
-const BINARY_OPS = new Set(['+', '−', '-', '×', '*', 'x', 'X', '÷', '/', ':']);
+const BINARY_OPS: ReadonlySet<string> = new Set(['+', '−', '-', '×', '*', 'x', 'X', '÷', '/', ':']);
 
-export function createStepBuilder(cards) {
+export function createStepBuilder(cards: readonly number[]): StepBuilder {
   let nextId = cards.length + 1;
-  let pool = cards.map((val, idx) => ({
+  let pool: StepToken[] = cards.map((val, idx) => ({
     id: idx + 1,
     val,
     label: String(val),
@@ -27,27 +93,26 @@ export function createStepBuilder(cards) {
     isResult: false,
     fromText: '',
   }));
-  let seq = []; // [{ type: 'tok', id } | { type: 'op', ch }]
-  let history = []; // [{ prevPool, prevSeq, summary }]
-  let manualOverride = null;
+  let seq: SeqItem[] = [];
+  let history: HistoryEntry[] = [];
+  let manualOverride: string | null = null;
   let justEvaluated = false;
 
-  function clonePool(p) {
+  function clonePool(p: readonly StepToken[]): StepToken[] {
     return p.map((t) => ({ ...t, cards: t.cards.slice() }));
   }
 
-  function findTok(id) {
+  function findTok(id: number): StepToken | undefined {
     return pool.find((t) => t.id === id);
   }
 
-  function seqUsedTokenIds() {
-    return new Set(seq.filter((s) => s.type === 'tok').map((s) => s.id));
+  function seqUsedTokenIds(): Set<number> {
+    return new Set(seq.filter((s): s is TokenSeqItem => s.type === 'tok').map((s) => s.id));
   }
 
-  function formatSeq(useExpanded) {
+  function formatSeq(useExpanded: boolean): string {
     let out = '';
-    for (let i = 0; i < seq.length; i++) {
-      const item = seq[i];
+    for (const item of seq) {
       if (item.type === 'tok') {
         const tok = findTok(item.id);
         const piece = tok ? (useExpanded ? tok.expr : tok.label) : '';
@@ -65,19 +130,19 @@ export function createStepBuilder(cards) {
     return out.trimEnd();
   }
 
-  function getDisplayText() {
+  function getDisplayText(): string {
     if (manualOverride !== null) return manualOverride;
     return formatSeq(false);
   }
 
-  function getExpandedExpr() {
+  function getExpandedExpr(): string {
     if (manualOverride !== null) return manualOverride;
     return formatSeq(true);
   }
 
-  function matchManualTokens(usedNums) {
-    const picked = [];
-    const takenIds = new Set();
+  function matchManualTokens(usedNums: readonly number[]): StepToken[] | null {
+    const picked: StepToken[] = [];
+    const takenIds = new Set<number>();
     for (const num of usedNums) {
       const tok = pool.find((t) => !takenIds.has(t.id) && Math.abs(t.val - num) < 1e-9);
       if (!tok) return null;
@@ -87,7 +152,7 @@ export function createStepBuilder(cards) {
     return picked;
   }
 
-  function getPreview() {
+  function getPreview(): StepPreview {
     if (manualOverride !== null) {
       const raw = manualOverride.trim();
       if (!raw) return { canEval: false };
@@ -106,15 +171,15 @@ export function createStepBuilder(cards) {
     return { canEval: true, value: res.value, label: formatStepValue(res.value) };
   }
 
-  function getUsedOriginalFlags() {
+  function getUsedOriginalFlags(): boolean[] {
     if (manualOverride !== null) {
       const matches = (manualOverride || '').match(/\d+/g) || [];
-      const counts = new Map();
+      const counts = new Map<number, number>();
       for (const m of matches) {
         const num = Number(m);
         counts.set(num, (counts.get(num) || 0) + 1);
       }
-      const seen = new Map();
+      const seen = new Map<number, number>();
       return cards.map((v) => {
         const s = seen.get(v) || 0;
         const used = s < (counts.get(v) || 0);
@@ -134,7 +199,7 @@ export function createStepBuilder(cards) {
 
   return {
     getPool() {
-      const usedIds = manualOverride !== null ? new Set() : seqUsedTokenIds();
+      const usedIds = manualOverride !== null ? new Set<number>() : seqUsedTokenIds();
       return pool.map((t) => ({ ...t, usedInSeq: usedIds.has(t.id) }));
     },
     getSteps() {
@@ -145,7 +210,7 @@ export function createStepBuilder(cards) {
     getPreview,
     getUsedOriginalFlags,
 
-    addTokenById(id) {
+    addTokenById(id: number) {
       manualOverride = null;
       const tok = findTok(id);
       if (!tok) return false;
@@ -167,13 +232,13 @@ export function createStepBuilder(cards) {
       return true;
     },
 
-    addOriginalCard(cardIdx) {
+    addOriginalCard(cardIdx: number) {
       const tok = pool.find((t) => !t.isResult && t.cards.length === 1 && t.cards[0] === cardIdx);
       if (!tok) return false;
       return this.addTokenById(tok.id);
     },
 
-    addOp(ch) {
+    addOp(ch: string) {
       if (manualOverride !== null) {
         const raw = manualOverride.trim();
         manualOverride = null;
@@ -195,7 +260,7 @@ export function createStepBuilder(cards) {
         return false;
       }
       if (BINARY_OPS.has(ch)) {
-        if (!last || last.ch === '(') return false;
+        if (!last || (last.type === 'op' && last.ch === '(')) return false;
         if (last.type === 'op' && BINARY_OPS.has(last.ch)) {
           seq[seq.length - 1] = { type: 'op', ch };
           return true;
@@ -212,6 +277,7 @@ export function createStepBuilder(cards) {
       if (manualOverride !== null) {
         const raw = manualOverride.trim();
         const res = evalExpr(raw);
+        if (!res.ok) return { ok: false, reason: res.reason };
         const matched = matchManualTokens(res.used);
         if (!matched) return { ok: false, reason: 'Angka tidak sesuai kartu tersisa' };
         history.push({ prevPool: clonePool(pool), prevSeq: [...seq], summary: `${raw} = ${preview.label}` });
@@ -228,9 +294,9 @@ export function createStepBuilder(cards) {
           id: nextId++,
           val: preview.value,
           label: preview.label,
-          expr: `(${matched.length === 1 ? matched[0].expr : expandedManual})`,
+          expr: `(${matched.length === 1 ? matched[0]!.expr : expandedManual})`,
           cards: matched.flatMap((t) => t.cards),
-          suitIdx: matched[0].suitIdx,
+          suitIdx: matched[0]!.suitIdx,
           isResult: true,
           fromText: raw.replace(/\s+/g, ''),
         };
@@ -259,7 +325,7 @@ export function createStepBuilder(cards) {
         label: preview.label,
         expr: `(${exp})`,
         cards: usedToks.flatMap((t) => t.cards),
-        suitIdx: usedToks[0].suitIdx,
+        suitIdx: usedToks[0]!.suitIdx,
         isResult: true,
         fromText: display.replace(/\s+/g, ''),
       };
@@ -278,7 +344,7 @@ export function createStepBuilder(cards) {
         return;
       }
       if (justEvaluated && history.length > 0) {
-        const snap = history.pop();
+        const snap = history.pop()!;
         pool = snap.prevPool;
         seq = snap.prevSeq;
         justEvaluated = false;
@@ -290,7 +356,7 @@ export function createStepBuilder(cards) {
         return;
       }
       if (history.length > 0) {
-        const snap = history.pop();
+        const snap = history.pop()!;
         pool = snap.prevPool;
         seq = snap.prevSeq;
         justEvaluated = false;
@@ -299,7 +365,7 @@ export function createStepBuilder(cards) {
 
     clearAll() {
       nextId = cards.length + 1;
-      pool = cards.map((val, idx) => ({
+      pool = cards.map((val, idx): StepToken => ({
         id: idx + 1,
         val,
         label: String(val),
@@ -315,7 +381,7 @@ export function createStepBuilder(cards) {
       justEvaluated = false;
     },
 
-    setManualText(text) {
+    setManualText(text: string) {
       if (text === getDisplayText()) return;
       if (text === '') {
         this.clearAll();
@@ -327,19 +393,21 @@ export function createStepBuilder(cards) {
   };
 }
 
-function escHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  }[c]));
+const HTML_ENTITIES: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+function escHtml(s: string): string {
+  return String(s).replace(/[&<>"']/g, (c) => HTML_ENTITIES[c]!);
 }
 
-const SUIT_MARKS = ['♠', '♥', '♣', '♦'];
+const SUIT_MARKS: readonly string[] = ['♠', '♥', '♣', '♦'];
 
-export function renderPoolHtml(pool, enabled) {
+export function renderPoolHtml(pool: readonly PoolToken[], enabled: boolean): string {
   return pool
     .map((tok) => {
       const isRed = !tok.isResult && (tok.suitIdx === 1 || tok.suitIdx === 3);
@@ -347,7 +415,7 @@ export function renderPoolHtml(pool, enabled) {
         .filter(Boolean)
         .join(' ');
       const disabled = !enabled || tok.usedInSeq ? ' disabled' : '';
-      const suitAttr = tok.isResult ? '' : ` data-suit="${SUIT_MARKS[tok.suitIdx % 4]}"`;
+      const suitAttr = tok.isResult ? '' : ` data-suit="${SUIT_MARKS[tok.suitIdx % 4]!}"`;
       const inner = tok.isResult
         ? `<span class="tok-main">${escHtml(tok.label)}</span><span class="tok-from">${escHtml(tok.fromText)}</span>`
         : escHtml(tok.label);
@@ -356,11 +424,11 @@ export function renderPoolHtml(pool, enabled) {
     .join('');
 }
 
-export function renderStepsHtml(steps) {
+export function renderStepsHtml(steps: readonly string[]): string {
   return steps.map((s) => `<span class="step-pill">${escHtml(s)}</span>`).join('');
 }
 
-export function syncEvalButton(btn, preview, enabled) {
+export function syncEvalButton(btn: HTMLButtonElement | null, preview: StepPreview | null, enabled: boolean): void {
   if (!btn) return;
   const ready = Boolean(enabled && preview?.canEval);
   btn.disabled = !ready;
@@ -368,7 +436,7 @@ export function syncEvalButton(btn, preview, enabled) {
   btn.textContent = preview?.canEval ? `= ${preview.label}` : '= Hitung';
 }
 
-export function formatDraftSummary(builder) {
+export function formatDraftSummary(builder: StepBuilder | null): string {
   if (!builder) return '';
   const display = builder.getDisplayText().trim();
   const steps = builder.getSteps();
@@ -378,7 +446,7 @@ export function formatDraftSummary(builder) {
   return combined.slice(0, 64);
 }
 
-export function applyCountdownUI({ wrapEl, textEl, fillEl, leftMs, totalMs, active = true }) {
+export function applyCountdownUI({ wrapEl, textEl, fillEl, leftMs, totalMs, active = true }: CountdownUiOptions): { secs: number; pct: number } {
   const safeTotal = Math.max(1, totalMs || 1);
   const clamped = Math.max(0, Math.min(safeTotal, leftMs || 0));
   const secs = Math.ceil(clamped / 1000);

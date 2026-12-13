@@ -1,7 +1,122 @@
 // Story content for the three cases. All names and events are fictional.
 // Coping strategies come only from the research's valid list.
 
-export const COPING = {
+export type CopingKey =
+  | 'jadwal'
+  | 'saran'
+  | 'olahraga'
+  | 'solusi'
+  | 'jurnal'
+  | 'pelajaran';
+
+export interface CaseClient {
+  name: string;
+  role: string;
+}
+
+export interface CaseAccount {
+  handle: string;
+  posted: string;
+  caption: string;
+  second: string;
+  photo: string;
+}
+
+export interface CaseItem {
+  id: string;
+  name: string;
+  key?: boolean;
+}
+
+export interface LabTrait {
+  id: string;
+  label: string;
+}
+
+export interface LabSample {
+  id: string;
+  source: string;
+  values: Record<string, string>;
+}
+
+export interface CaseLab {
+  evidence: string;
+  intro: string;
+  traits: LabTrait[];
+  values: Record<string, string>;
+  samples: LabSample[];
+  correct: string;
+  tutorialLens?: string;
+  result: string;
+}
+
+export interface SuspectQA {
+  q: string;
+  a: string;
+  note: string;
+}
+
+export interface Suspect {
+  id: string;
+  name: string;
+  role: string;
+  qa: SuspectQA[];
+}
+
+export interface CopingAnswer {
+  correct: CopingKey[];
+  options: CopingKey[];
+}
+
+export interface RevealLine {
+  who: string;
+  text: string;
+}
+
+export interface CopingCard {
+  title: string;
+  body: string;
+  tip: string;
+  stat: string;
+}
+
+export interface CaseData {
+  id: string;
+  no: number;
+  title: string;
+  place: string;
+  time: string;
+  tutorial?: boolean;
+  client: CaseClient;
+  account: CaseAccount;
+  request: string;
+  startNote: string;
+  items: CaseItem[];
+  lab: CaseLab;
+  suspects: Suspect[];
+  culprit: string;
+  coping: CopingAnswer;
+  wrongSuspect: Record<string, string>;
+  wrongCoping: string;
+  reveal: RevealLine[];
+  card: CopingCard;
+}
+
+export interface Difficulty {
+  missPenalty: number;
+  hintCost: number;
+  freeHints: number;
+  comboWindow: number;
+  firstGlint: boolean;
+}
+
+export interface Closing {
+  title: string;
+  body: string;
+  credit: string;
+}
+
+export const COPING: Record<CopingKey, string> = {
   jadwal: 'Menyusun jadwal',
   saran: 'Mencari saran',
   olahraga: 'Berolahraga',
@@ -10,7 +125,7 @@ export const COPING = {
   pelajaran: 'Mengambil pelajaran',
 };
 
-export const CASES = [
+export const CASES: CaseData[] = [
   {
     id: 'kos',
     no: 1,
@@ -406,13 +521,13 @@ export const CASES = [
 ];
 
 // Difficulty curve (game-feel + level-design: teach where failure is cheap).
-export const DIFFICULTY = [
+export const DIFFICULTY: Difficulty[] = [
   { missPenalty: 0, hintCost: 3, freeHints: 1, comboWindow: 6, firstGlint: true },
   { missPenalty: 2, hintCost: 5, freeHints: 0, comboWindow: 5, firstGlint: false },
   { missPenalty: 3, hintCost: 8, freeHints: 0, comboWindow: 5, firstGlint: false },
 ];
 
-export const CLOSING = {
+export const CLOSING: Closing = {
   title: 'Butuh teman cerita?',
   body: 'Stres akademik itu wajar. Kalau mulai terasa berat, ceritakan ke teman, dosen wali, atau layanan konseling kampus.',
   credit: 'Hasil riset MSPD Kelompok 6 SI-C. Semua tokoh dan kejadian dalam game ini fiktif.',

@@ -1,17 +1,33 @@
 // Simulated opponents for the 1-screen demo mode.
-import { ROUND_MS } from './engine.js';
+import { ROUND_MS } from './engine.ts';
+import type { Game } from './engine.ts';
 
-export const BOT_PROFILES = [
+export interface BotProfile {
+  id: number;
+  name: string;
+  minMs: number;
+  maxMs: number;
+  timeoutChance: number;
+  accuracy: number;
+}
+
+export interface BotFormulaDecision {
+  formula: string;
+  correct: boolean;
+}
+
+export const BOT_PROFILES: readonly BotProfile[] = [
   { id: 1, name: 'Rina', minMs: 4200, maxMs: 13500, timeoutChance: 0.08, accuracy: 0.8 },
   { id: 2, name: 'Budi', minMs: 5500, maxMs: 16500, timeoutChance: 0.14, accuracy: 0.72 },
   { id: 3, name: 'Sari', minMs: 7000, maxMs: 19500, timeoutChance: 0.2, accuracy: 0.65 },
 ];
 
 // Plans when each active bot will press the buzzer (null = does not press within 60 s).
-export function planBotPresses(game, rng = Math.random) {
-  const plan = new Map();
+export function planBotPresses(game: Game, rng: () => number = Math.random): Map<number, number | null> {
+  const plan = new Map<number, number | null>();
   for (const bot of BOT_PROFILES) {
-    if (game.players[bot.id]?.lives <= 0) continue;
+    const lives = game.players[bot.id]?.lives;
+    if (lives !== undefined && lives <= 0) continue;
     if (rng() < bot.timeoutChance) {
       plan.set(bot.id, null);
     } else {
@@ -22,11 +38,16 @@ export function planBotPresses(game, rng = Math.random) {
   return plan;
 }
 
-export function pickBotTarget(targets, rng = Math.random) {
-  return targets[Math.floor(rng() * targets.length)];
+export function pickBotTarget(targets: readonly number[], rng: () => number = Math.random): number {
+  return targets[Math.floor(rng() * targets.length)]!;
 }
 
-export function decideBotFormula(botId, cards, solution, rng = Math.random) {
+export function decideBotFormula(
+  botId: number,
+  cards: readonly number[],
+  solution: string,
+  rng: () => number = Math.random,
+): BotFormulaDecision {
   const profile = BOT_PROFILES.find((b) => b.id === botId);
   const accuracy = profile ? profile.accuracy : 0.72;
   if (rng() < accuracy) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CASES, COPING } from '../src/data.js';
+import { CASES, COPING } from '../src/data.ts';
 import {
   MAX_PER_CASE,
   newCaseState,
@@ -17,7 +17,7 @@ import {
   accuseCoping,
   breakdown,
   starsFor,
-} from '../src/game.js';
+} from '../src/game.ts';
 
 // 1. Verify zero "hadapi langsung" anywhere in src/ or dist/
 const filesToScan = [
@@ -33,7 +33,7 @@ for (const fp of filesToScan) {
 // 2. Verify zero external CDN scripts or links and zero UI em dashes (R-02) in built HTML
 const distHtml = fs.readFileSync('dist/detektif-second-account.html', 'utf8');
 assert.equal(/<(script|link)[^>]+(src|href)=["']https?:/i.test(distHtml), false, 'External CDN reference found in dist HTML');
-const uiFiles = ['src/index.html', 'src/data.js', 'src/main.js'];
+const uiFiles = ['src/index.html', 'src/data.ts', 'src/main.js'];
 for (const uf of uiFiles) {
   const txt = fs.readFileSync(uf, 'utf8').replace(/\/\/.*$/gm, '');
   assert.equal(/—/.test(txt), false, `Forbidden em dash (R-02) found in ${uf}`);

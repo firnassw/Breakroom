@@ -1,8 +1,8 @@
 // Main controller for Game Kartu 24:
 // Supports live WebSocket multiplayer (laptop host + QR phone buzzers) AND offline Demo mode.
-import { dealSolvable } from './solver.js';
-import { checkFormula } from './parser.js';
-import { createStepBuilder, renderPoolHtml, renderStepsHtml, syncEvalButton, formatDraftSummary, applyCountdownUI } from './exprStep.js';
+import { dealSolvable } from './solver.ts';
+import { checkFormula } from './parser.ts';
+import { createStepBuilder, renderPoolHtml, renderStepsHtml, syncEvalButton, formatDraftSummary, applyCountdownUI } from './exprStep.ts';
 import {
   ROUND_MS,
   createGame,
@@ -15,11 +15,11 @@ import {
   point,
   resolveExplanation,
   winner,
-} from './engine.js';
-import { BOT_PROFILES, planBotPresses, pickBotTarget, decideBotFormula } from './bots.js';
+} from './engine.ts';
+import { BOT_PROFILES, planBotPresses, pickBotTarget, decideBotFormula } from './bots.ts';
 import * as audio from './audio.js';
 import { Table3DScene } from './scene3d.js';
-import { renderQrSvg } from './qr.js';
+import { renderQrSvg } from './qr.ts';
 
 const EXPLAIN_MS = 45000;
 const HUMAN_ID = 0;

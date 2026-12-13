@@ -4,15 +4,27 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import zlib from 'node:zlib';
+import crypto from 'node:crypto';
+import type { ChildProcess } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { attachWebSocketServer } from './ws.js';
-import { RoomManager } from './room.js';
+import { attachWebSocketServer } from './ws.ts';
+import type { WebSocketServerHandle } from './ws.ts';
+import { RoomManager } from './room.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
-const ROUTES = {
+interface PageCacheEntry {
+  raw: Buffer;
+  br: Buffer;
+  gz: Buffer;
+  etag: string;
+}
+const pageCache = new Map<string, PageCacheEntry>();
+
+const ROUTES: Record<string, string> = {
   '/': 'index.html',
   '/index.html': 'index.html',
   '/detektif-second-account.html': 'detektif-second-account.html',
@@ -20,9 +32,9 @@ const ROUTES = {
   '/buzz.html': 'buzz.html',
 };
 
-function getLanIp() {
+function getLanIp(): string {
   const ifaces = os.networkInterfaces();
-  const cands = [];
+  const cands: { addr: string; score: number }[] = [];
   for (const [name, entries] of Object.entries(ifaces)) {
     if (/vEthernet|WSL|Hyper-V|Virtual|VMware|Tailscale|ZeroTier/i.test(name)) continue;
     for (const info of entries || []) {
@@ -35,7 +47,8 @@ function getLanIp() {
     }
   }
   cands.sort((a, b) => b.score - a.score);
-  if (cands.length) return cands[0].addr;
+  const best = cands[0];
+  if (best) return best.addr;
   for (const entries of Object.values(ifaces)) {
     for (const info of entries || []) {
       if (info.family === 'IPv4' && !info.internal) return info.address;
@@ -44,7 +57,7 @@ function getLanIp() {
   return '127.0.0.1';
 }
 
-function resolveCloudflaredBin() {
+function resolveCloudflaredBin(): string {
   const candidates = [
     'C:\\Program Files (x86)\\cloudflared\\cloudflared.exe',
     'C:\\Program Files\\cloudflared\\cloudflared.exe',
@@ -52,23 +65,28 @@ function resolveCloudflaredBin() {
   return candidates.find((p) => fs.existsSync(p)) || 'cloudflared';
 }
 
-function startQuickTunnel(port, onUrl) {
+interface QuickTunnelHandle {
+  kill(): void;
+}
+
+function startQuickTunnel(port: number, onUrl: (url: string) => void): QuickTunnelHandle {
   let announced = false;
-  let activeChild = null;
+  let activeChild: ChildProcess | null = null;
   let triedFallback = false;
 
-  const launch = (bin) => {
+  const launch = (bin: string): void => {
     const child = spawn(bin, ['tunnel', '--url', `http://127.0.0.1:${port}`], {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     activeChild = child;
     let buf = '';
-    const scan = (chunk) => {
+    const scan = (chunk: Buffer): void => {
       buf += chunk.toString('utf8');
       const match = buf.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
-      if (match && !announced) {
+      const tunnelUrl = match?.[0];
+      if (tunnelUrl && !announced) {
         announced = true;
-        onUrl(match[0]);
+        onUrl(tunnelUrl);
       }
       if (buf.length > 8192) buf = buf.slice(-2048);
     };
@@ -79,7 +97,7 @@ function startQuickTunnel(port, onUrl) {
         console.log(`[tunnel] cloudflared berhenti sebelum terhubung (kode ${code}).`);
       }
     });
-    child.on('error', (err) => {
+    child.on('error', (err: NodeJS.ErrnoException) => {
       if (err.code === 'ENOENT' && !triedFallback) {
         triedFallback = true;
         const fallback = resolveCloudflaredBin();
@@ -101,16 +119,34 @@ function startQuickTunnel(port, onUrl) {
   };
 }
 
+export interface StartServerOptions {
+  port?: number;
+  host?: string;
+  publicUrl?: string | null;
+  tunnel?: boolean;
+  testMode?: boolean;
+}
+
+export interface StartedServer {
+  server: http.Server;
+  wss: WebSocketServerHandle;
+  rooms: RoomManager;
+  port: number;
+  localUrl: string;
+  lanUrl: string;
+  close(): Promise<void>;
+}
+
 export async function startServer({
   port = 3000,
   host = '0.0.0.0',
   publicUrl = process.env.PUBLIC_URL || null,
   tunnel = false,
   testMode = process.env.GAME24_TEST_MODE === '1',
-} = {}) {
+}: StartServerOptions = {}): Promise<StartedServer> {
   const lanIp = getLanIp();
   let actualPort = port;
-  let tunnelChild = null;
+  let tunnelChild: QuickTunnelHandle | null = null;
 
   const rooms = new RoomManager({
     testMode,
@@ -170,11 +206,41 @@ export async function startServer({
       return;
     }
 
+    // Serve pre-compressed (Brotli/Gzip) bytes cached in memory: the single
+    // HTML bundles shrink ~75% on the wire to visitor phones, still zero deps.
+    const stat = fs.statSync(filePath);
+    const cacheKey = `${fileName}:${stat.mtimeMs}:${stat.size}`;
+    let entry = pageCache.get(cacheKey);
+    if (!entry) {
+      const raw = fs.readFileSync(filePath);
+      entry = {
+        raw,
+        br: zlib.brotliCompressSync(raw, {
+          params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 },
+        }),
+        gz: zlib.gzipSync(raw, { level: 9 }),
+        etag: `"${crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16)}"`,
+      };
+      if (pageCache.size >= 8) pageCache.clear();
+      pageCache.set(cacheKey, entry);
+    }
+    if (req.headers['if-none-match'] === entry.etag) {
+      res.writeHead(304, { ETag: entry.etag, 'Cache-Control': 'no-cache' });
+      res.end();
+      return;
+    }
+    const accept = String(req.headers['accept-encoding'] || '');
+    const encoding = /\bbr\b/.test(accept) ? 'br' : /\bgzip\b/.test(accept) ? 'gzip' : null;
+    const body = encoding === 'br' ? entry.br : encoding === 'gzip' ? entry.gz : entry.raw;
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
+      'Cache-Control': 'no-cache',
+      ETag: entry.etag,
+      Vary: 'Accept-Encoding',
+      'Content-Length': body.length,
+      ...(encoding ? { 'Content-Encoding': encoding } : {}),
     });
-    fs.createReadStream(filePath).pipe(res);
+    res.end(req.method === 'HEAD' ? undefined : body);
   });
 
   const wss = attachWebSocketServer(server, {
@@ -182,10 +248,11 @@ export async function startServer({
     onConnection: (client) => rooms.attachClient(client),
   });
 
-  await new Promise((resolve, reject) => {
+  await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => {
-      actualPort = server.address().port;
+      const address = server.address();
+      if (address && typeof address === 'object') actualPort = address.port;
       resolve();
     });
   });
@@ -212,12 +279,13 @@ export async function startServer({
       rooms.closeAll();
       wss.closeAll();
       server.closeAllConnections?.();
-      await new Promise((resolve) => server.close(resolve));
+      await new Promise<void>((resolve) => server.close(() => resolve()));
     },
   };
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const entryPoint = process.argv[1];
+const isMain = entryPoint !== undefined && import.meta.url === pathToFileURL(entryPoint).href;
 if (isMain) {
   const args = process.argv.slice(2);
   let port = Number(process.env.PORT || 3000);
@@ -225,9 +293,14 @@ if (isMain) {
   let tunnel = false;
 
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--port' && args[i + 1]) port = Number(args[++i]);
-    else if (args[i] === '--public-url' && args[i + 1]) publicUrl = args[++i];
-    else if (args[i] === '--tunnel') tunnel = true;
+    const next = args[i + 1];
+    if (args[i] === '--port' && next) {
+      port = Number(next);
+      i++;
+    } else if (args[i] === '--public-url' && next) {
+      publicUrl = next;
+      i++;
+    } else if (args[i] === '--tunnel') tunnel = true;
   }
 
   const srv = await startServer({ port, publicUrl, tunnel });

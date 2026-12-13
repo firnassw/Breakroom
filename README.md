@@ -8,7 +8,7 @@
 
 **Arena Game Interaktif Pameran Riset MSPD — Kelompok 6 SI-C**
 
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A518-13412B?style=flat-square&logo=node.js&logoColor=FBF6EA)](#cara-menjalankan)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.18-13412B?style=flat-square&logo=node.js&logoColor=FBF6EA)](#cara-menjalankan)
 [![Three.js](https://img.shields.io/badge/Three.js-r187%20Bundled-B8831E?style=flat-square)](#arsitektur--keunggulan-teknis)
 [![Zero CDN](https://img.shields.io/badge/External%20CDN-0%20Deps-13412B?style=flat-square)](#arsitektur--keunggulan-teknis)
 [![Zero Runtime Deps](https://img.shields.io/badge/Runtime%20Dependencies-Pure%20Node.js-140F0B?style=flat-square)](#arsitektur--keunggulan-teknis)
@@ -66,15 +66,17 @@ Permainan kartu klasik untuk **3+ pemain** di mana layar laptop menjadi meja uta
 ## Arsitektur & Keunggulan Teknis
 
 - **Zero External CDN:** seluruh HTML hasil build di `dist/` sudah *self-contained* (`esbuild`), aman di jaringan kampus yang memblokir CDN luar.
-- **Zero Runtime Dependencies:** server HTTP, server WebSocket (**RFC 6455** kustom di [`server/ws.js`](server/ws.js)), dan manajemen room ([`server/room.js`](server/room.js)) dibangun memakai modul bawaan Node.js saja—langsung jalan setelah clone.
-- **Pure-JS QR Encoder:** generator QR Code ISO/IEC 18004 (Byte mode, ECC Level M, Versi 1–10) ditulis dari nol di [`game24/src/qr.js`](game24/src/qr.js) lengkap dengan verifikasi Reed-Solomon.
+- **Zero Runtime Dependencies:** server HTTP, server WebSocket (**RFC 6455** kustom di [`server/ws.ts`](server/ws.ts)), dan manajemen room ([`server/room.ts`](server/room.ts)) dibangun memakai modul bawaan Node.js saja—langsung jalan setelah clone.
+- **QR Encoder TypeScript:** generator QR Code ISO/IEC 18004 (Byte mode, ECC Level M, Versi 1–10) ditulis dari nol di [`game24/src/qr.ts`](game24/src/qr.ts) lengkap dengan verifikasi Reed-Solomon.
+- **TypeScript Strict:** server dan seluruh logika game (`server/`, `src/game.ts`, `src/data.ts`, logika `game24/src/`) bertipe strict dan dicek dengan `npm run typecheck`; sintaksnya erasable sehingga Node menjalankannya langsung tanpa transpiler dan tanpa runtime dependency.
+- **Kompresi Brotli/Gzip:** server menyajikan bundle HTML terkompresi dari cache memori (modul `zlib` bawaan) plus ETag, sehingga transfer ke HP pengunjung turun sekitar 75% (mis. Kartu 24: 676 KB → 158 KB).
 - **Prosedural Audio & Three.js:** efek suara dan suasana ruangan 3D dirender ringan langsung di browser.
 
 ---
 
 ## Cara Menjalankan
 
-**Prasyarat:** [Node.js](https://nodejs.org/) v18 atau lebih baru. *(Opsional: [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) bila ingin membuat link tunnel HTTPS publik untuk QR Kartu 24 tanpa Wi-Fi yang sama.)*
+**Prasyarat:** [Node.js](https://nodejs.org/) v22.18 atau lebih baru (server TypeScript dijalankan langsung lewat type stripping bawaan Node, tanpa langkah compile). *(Opsional: [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) bila ingin membuat link tunnel HTTPS publik untuk QR Kartu 24 tanpa Wi-Fi yang sama.)*
 
 ```bash
 # 1. Clone repositori
@@ -94,7 +96,7 @@ Buka **`http://localhost:3000`** di browser laptop. Untuk **Detektif Second Acco
 npm start
 
 # Ganti port atau tentukan URL publik manual
-node server/index.js --port 8080 --public-url https://contoh-domain.trycloudflare.com
+node server/index.ts --port 8080 --public-url https://contoh-domain.trycloudflare.com
 
 # Pasang devDependencies (esbuild, three, playwright-core) untuk rebuild & testing
 npm install

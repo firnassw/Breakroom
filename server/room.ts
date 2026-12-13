@@ -1,9 +1,9 @@
 // Authoritative Game Kartu 24 multiplayer room manager.
 // Reuses the verified pure game engine, solver, and safe formula parser.
 import crypto from 'node:crypto';
-import { dealSolvable } from '../game24/src/solver.js';
-import { checkFormula } from '../game24/src/parser.js';
-import { BOT_PROFILES, pickBotTarget, decideBotFormula } from '../game24/src/bots.js';
+import { dealSolvable } from '../game24/src/solver.ts';
+import { checkFormula } from '../game24/src/parser.ts';
+import { BOT_PROFILES, pickBotTarget, decideBotFormula } from '../game24/src/bots.ts';
 import {
   ROUND_MS,
   START_LIVES,
@@ -17,7 +17,138 @@ import {
   point,
   resolveExplanation,
   winner,
-} from '../game24/src/engine.js';
+} from '../game24/src/engine.ts';
+import type { WsClient } from './ws.ts';
+
+export type RoomPhase = 'lobby' | 'buzz' | 'order' | 'explain' | 'result' | 'over';
+
+export type BotProfile = (typeof BOT_PROFILES)[number];
+
+/** Structural view of the pure engine's game state (see game24/src/engine.ts). */
+export interface GameState {
+  players: { id: number; name: string; lives: number }[];
+  round: number;
+  cards: number[];
+  solution: string;
+  presses: Map<number, number>;
+  order: { id: number; ms: number; pressed: boolean }[];
+  lastId: number | null;
+  pointedId: number | null;
+}
+
+export interface RosterEntry {
+  token: string;
+  name: string;
+  connected: boolean;
+  isHostPlayer: boolean;
+  isBot?: boolean;
+  profile?: BotProfile;
+  ws: WsClient | null;
+}
+
+export interface RoundResult {
+  ok: boolean;
+  reason: string;
+  formulaText: string;
+  solution: string;
+  loserId: number | null;
+  eliminated: boolean;
+}
+
+export interface Room {
+  code: string;
+  hostToken: string;
+  createdAt: number;
+  lastActivityAt: number;
+  phase: RoomPhase;
+  roster: RosterEntry[];
+  hostSockets: Set<WsClient>;
+  game: GameState | null;
+  isDemoMatch: boolean;
+  roundStartedAt: number;
+  simElapsedMs: number;
+  explainStartedAt: number;
+  buzzTimer: NodeJS.Timeout | null;
+  explainTimer: NodeJS.Timeout | null;
+  botPlan: Map<number, number | null>;
+  botTimers: NodeJS.Timeout[];
+  draftFormula: string;
+  lastResult: RoundResult | null;
+}
+
+export interface Viewer {
+  role: 'host' | 'player' | 'test';
+  playerId: number | null;
+  token?: string;
+}
+
+export interface PlayerState {
+  id: number;
+  name: string;
+  lives: number;
+  pressed: boolean;
+  pressMs: number | null;
+  connected: boolean;
+  isHostPlayer: boolean;
+  isBot: boolean;
+  token?: string | undefined;
+}
+
+export interface RoomState {
+  roomCode: string;
+  baseUrl: string;
+  joinUrl: string;
+  hasCustomUrl: boolean;
+  isDemoMatch: boolean;
+  phase: RoomPhase;
+  round: number;
+  cards: number[];
+  roundRemainingMs: number;
+  explainRemainingMs: number;
+  roundMsTotal: number;
+  explainMsTotal: number;
+  players: PlayerState[];
+  order: { id: number; ms: number; pressed: boolean }[];
+  lastId: number | null;
+  pointedId: number | null;
+  pointTargets: number[];
+  draftFormula: string;
+  result: RoundResult | null;
+  winner: { id: number; name: string; lives: number } | null;
+  you: Viewer;
+}
+
+interface SocketMeta {
+  roomCode: string;
+  role: 'host' | 'player';
+  token?: string;
+}
+
+/** Untrusted client payload: every field beyond `type` is validated/coerced at use. */
+interface ClientMessage {
+  type: string;
+  roomCode?: unknown;
+  hostToken?: unknown;
+  token?: unknown;
+  name?: unknown;
+  url?: unknown;
+  enabled?: unknown;
+  targetId?: unknown;
+  text?: unknown;
+  formula?: unknown;
+}
+
+/** Structural view of the formula checker's result (see game24/src/parser.ts). */
+interface FormulaResult {
+  ok: boolean;
+  value?: number;
+  reason?: string;
+}
+
+export interface RoomManagerOptions {
+  getDefaultBaseUrl?: () => string;
+  testMode?: boolean;
+}
 
 export const EXPLAIN_MS = 45000;
 export const MAX_PLAYERS_PER_ROOM = 12;
@@ -25,26 +156,26 @@ export const ROOM_IDLE_TTL_MS = 10 * 60 * 1000;
 export const ROOM_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-function makeRoomCode() {
+function makeRoomCode(): string {
   let out = '';
   for (let i = 0; i < 4; i++) {
-    out += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)];
+    out += CODE_CHARS.charAt(crypto.randomInt(CODE_CHARS.length));
   }
   return out;
 }
 
-function makeHostToken() {
+function makeHostToken(): string {
   return crypto.randomBytes(32).toString('base64url');
 }
 
-function hostTokenMatches(expected, provided) {
+function hostTokenMatches(expected: string | null | undefined, provided: unknown): boolean {
   if (!expected || !provided) return false;
   const a = Buffer.from(String(expected));
   const b = Buffer.from(String(provided));
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-function makeUniqueName(baseName, roster, ignoreToken = null) {
+function makeUniqueName(baseName: unknown, roster: RosterEntry[], ignoreToken: string | null = null): string {
   const clean = String(baseName || '').trim().slice(0, 12) || 'Pemain';
   const taken = new Set(
     roster
@@ -63,7 +194,15 @@ function makeUniqueName(baseName, roster, ignoreToken = null) {
 }
 
 export class RoomManager {
-  constructor({ getDefaultBaseUrl, testMode = false } = {}) {
+  rooms: Map<string, Room>;
+  getDefaultBaseUrl: () => string;
+  customPublicUrl: string | null;
+  autoTunnelUrl: string | null;
+  testMode: boolean;
+  socketMeta: WeakMap<WsClient, SocketMeta>;
+  cleanupTimer: NodeJS.Timeout;
+
+  constructor({ getDefaultBaseUrl, testMode = false }: RoomManagerOptions = {}) {
     this.rooms = new Map();
     this.getDefaultBaseUrl = getDefaultBaseUrl || (() => 'http://127.0.0.1:3000');
     this.customPublicUrl = null;
@@ -74,29 +213,29 @@ export class RoomManager {
     this.cleanupTimer.unref?.();
   }
 
-  setPublicUrl(url) {
+  setPublicUrl(url: string | null): void {
     this.customPublicUrl = url ? String(url).replace(/\/+$/, '') : null;
     for (const room of this.rooms.values()) {
       this._broadcastState(room);
     }
   }
 
-  setAutoTunnelUrl(url) {
+  setAutoTunnelUrl(url: string | null): void {
     this.autoTunnelUrl = url ? String(url).replace(/\/+$/, '') : null;
     for (const room of this.rooms.values()) {
       this._broadcastState(room);
     }
   }
 
-  getBaseUrl() {
+  getBaseUrl(): string {
     return this.customPublicUrl || this.autoTunnelUrl || this.getDefaultBaseUrl();
   }
 
-  getJoinUrl(code) {
+  getJoinUrl(code: string): string {
     return `${this.getBaseUrl()}/buzz.html?room=${encodeURIComponent(code)}`;
   }
 
-  createRoom(requestedCode = null) {
+  createRoom(requestedCode: string | null = null): Room {
     let code = requestedCode ? String(requestedCode).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : '';
     if (!code || this.rooms.has(code)) {
       do {
@@ -104,7 +243,7 @@ export class RoomManager {
       } while (this.rooms.has(code));
     }
     const now = Date.now();
-    const room = {
+    const room: Room = {
       code,
       hostToken: makeHostToken(),
       createdAt: now,
@@ -128,11 +267,11 @@ export class RoomManager {
     return room;
   }
 
-  _touch(room) {
+  _touch(room: Room): void {
     room.lastActivityAt = Date.now();
   }
 
-  cleanupRooms(now = Date.now()) {
+  cleanupRooms(now: number = Date.now()): number {
     let removed = 0;
     for (const [code, room] of this.rooms) {
       const hasHost = room.hostSockets.size > 0;
@@ -148,16 +287,16 @@ export class RoomManager {
     return removed;
   }
 
-  attachClient(ws) {
+  attachClient(ws: WsClient): void {
     ws.on('message', (raw) => {
-      let msg;
+      let parsed: unknown;
       try {
-        msg = JSON.parse(raw);
+        parsed = JSON.parse(raw);
       } catch {
         return;
       }
-      if (!msg || typeof msg.type !== 'string') return;
-      this._handleMessage(ws, msg);
+      if (!parsed || typeof parsed !== 'object' || typeof (parsed as { type?: unknown }).type !== 'string') return;
+      this._handleMessage(ws, parsed as ClientMessage);
     });
 
     ws.on('close', () => {
@@ -179,7 +318,7 @@ export class RoomManager {
     });
   }
 
-  _clearTimers(room) {
+  _clearTimers(room: Room): void {
     if (room.buzzTimer) {
       clearInterval(room.buzzTimer);
       room.buzzTimer = null;
@@ -192,7 +331,7 @@ export class RoomManager {
     room.botTimers = [];
   }
 
-  _addBotTimer(room, fn, delayMs) {
+  _addBotTimer(room: Room, fn: () => void, delayMs: number): void {
     const tid = setTimeout(() => {
       room.botTimers = room.botTimers.filter((id) => id !== tid);
       fn();
@@ -201,13 +340,15 @@ export class RoomManager {
     room.botTimers.push(tid);
   }
 
-  _allHumansPressed(room) {
+  _allHumansPressed(room: Room): boolean {
+    const game = room.game;
+    if (!game) return true;
     return room.roster.every(
-      (r, idx) => r.isBot || !isActive(room.game, idx) || room.game.presses.has(idx)
+      (r, idx) => r.isBot || !isActive(game, idx) || game.presses.has(idx)
     );
   }
 
-  _send(ws, payload) {
+  _send(ws: WsClient | null | undefined, payload: unknown): void {
     try {
       ws?.send(payload);
     } catch {
@@ -215,18 +356,18 @@ export class RoomManager {
     }
   }
 
-  _roundRemainingMs(room) {
+  _roundRemainingMs(room: Room): number {
     if (room.phase !== 'buzz') return 0;
     const elapsed = this._allHumansPressed(room) ? room.simElapsedMs : Date.now() - room.roundStartedAt;
     return Math.max(0, ROUND_MS - elapsed);
   }
 
-  _explainRemainingMs(room) {
+  _explainRemainingMs(room: Room): number {
     if (room.phase !== 'explain') return 0;
     return Math.max(0, EXPLAIN_MS - (Date.now() - room.explainStartedAt));
   }
 
-  _buildState(room, viewer) {
+  _buildState(room: Room, viewer: Viewer): RoomState {
     const g = room.game;
     const baseUrl = this.getBaseUrl();
     const joinUrl = this.getJoinUrl(room.code);
@@ -238,7 +379,7 @@ export class RoomManager {
             name: p.name,
             lives: p.lives,
             pressed: g.presses.has(p.id),
-            pressMs: g.presses.has(p.id) ? g.presses.get(p.id) : null,
+            pressMs: g.presses.has(p.id) ? (g.presses.get(p.id) ?? null) : null,
             connected: r ? r.connected : false,
             isHostPlayer: r ? r.isHostPlayer : false,
             isBot: Boolean(r?.isBot),
@@ -281,9 +422,9 @@ export class RoomManager {
     };
   }
 
-  _broadcastState(room) {
+  _broadcastState(room: Room): void {
     const hostIdx = room.roster.findIndex((r) => r.isHostPlayer);
-    const hostViewer = { role: 'host', playerId: hostIdx >= 0 ? hostIdx : null };
+    const hostViewer: Viewer = { role: 'host', playerId: hostIdx >= 0 ? hostIdx : null };
     const hostMsg = { type: 'state', state: this._buildState(room, hostViewer) };
     for (const hws of room.hostSockets) {
       this._send(hws, hostMsg);
@@ -291,7 +432,7 @@ export class RoomManager {
 
     for (let i = 0; i < room.roster.length; i++) {
       const r = room.roster[i];
-      if (!r.ws || r.isHostPlayer) continue;
+      if (!r || !r.ws || r.isHostPlayer) continue;
       this._send(r.ws, {
         type: 'state',
         state: this._buildState(room, { role: 'player', playerId: i, token: r.token }),
@@ -299,7 +440,7 @@ export class RoomManager {
     }
   }
 
-  _broadcastTimer(room) {
+  _broadcastTimer(room: Room): void {
     const payload = {
       type: 'timer',
       phase: room.phase,
@@ -312,10 +453,12 @@ export class RoomManager {
     }
   }
 
-  _startRound(room) {
+  _startRound(room: Room): void {
     this._clearTimers(room);
+    const game = room.game;
+    if (!game) return;
     const deal = dealSolvable();
-    startRound(room.game, deal);
+    startRound(game, deal);
     room.phase = 'buzz';
     room.draftFormula = '';
     room.lastResult = null;
@@ -325,7 +468,7 @@ export class RoomManager {
 
     for (let idx = 0; idx < room.roster.length; idx++) {
       const r = room.roster[idx];
-      if (!r.isBot || !isActive(room.game, idx)) continue;
+      if (!r || !r.isBot || !r.profile || !isActive(game, idx)) continue;
       const prof = r.profile;
       if (Math.random() < prof.timeoutChance) {
         room.botPlan.set(idx, null);
@@ -340,7 +483,7 @@ export class RoomManager {
     let lastTickBroadcast = 0;
     let lastSimTick = Date.now();
     room.buzzTimer = setInterval(() => {
-      if (room.phase !== 'buzz') return;
+      if (room.phase !== 'buzz' || !room.game) return;
       const now = Date.now();
       const realDt = Math.min(250, now - lastSimTick);
       lastSimTick = now;
@@ -374,21 +517,22 @@ export class RoomManager {
     room.buzzTimer.unref?.();
   }
 
-  _endBuzzPhase(room) {
-    if (room.phase !== 'buzz') return;
+  _endBuzzPhase(room: Room): void {
+    if (room.phase !== 'buzz' || !room.game) return;
     this._clearTimers(room);
     room.phase = 'order';
     finishPresses(room.game);
     this._broadcastState(room);
 
-    const lastEntry = room.roster[room.game.lastId];
-    if (lastEntry?.isBot) {
+    const lastId = room.game.lastId;
+    const lastEntry = lastId !== null ? room.roster[lastId] : undefined;
+    if (lastEntry?.isBot && lastId !== null) {
       this._addBotTimer(room, () => {
         if (room.phase !== 'order' || !room.game) return;
         const targets = pointTargets(room.game);
         if (!targets.length) return;
-        const chosenId = pickBotTarget(targets);
-        point(room.game, room.game.lastId, chosenId);
+        const chosenId: number = pickBotTarget(targets);
+        point(room.game, lastId, chosenId);
         room.phase = 'explain';
         room.draftFormula = '';
         this._startExplainTimer(room);
@@ -397,7 +541,7 @@ export class RoomManager {
     }
   }
 
-  _startExplainTimer(room) {
+  _startExplainTimer(room: Room): void {
     this._clearTimers(room);
     room.explainStartedAt = Date.now();
     let lastTickBroadcast = 0;
@@ -418,13 +562,15 @@ export class RoomManager {
     this._maybeScheduleBotExplain(room);
   }
 
-  _maybeScheduleBotExplain(room) {
-    const pointedEntry = room.roster[room.game?.pointedId];
-    if (!pointedEntry?.isBot) return;
+  _maybeScheduleBotExplain(room: Room): void {
+    const pointedId = room.game?.pointedId;
+    const pointedEntry = pointedId !== null && pointedId !== undefined ? room.roster[pointedId] : undefined;
+    if (!pointedEntry?.isBot || !pointedEntry.profile) return;
+    const profile = pointedEntry.profile;
     this._addBotTimer(room, () => {
       if (room.phase !== 'explain' || !room.game) return;
       const cards = room.game.cards;
-      let pick = decideBotFormula(pointedEntry.profile.id, cards, room.game.solution);
+      let pick: { formula: string; correct: boolean } = decideBotFormula(profile.id, cards, room.game.solution);
       if (!pick.correct && checkFormula(pick.formula, cards).ok) {
         pick = { formula: `${cards[0]} + ${cards[1]}`, correct: false };
       }
@@ -438,9 +584,10 @@ export class RoomManager {
     }, 1050);
   }
 
-  _resolveRound(room, res, formulaText) {
+  _resolveRound(room: Room, res: FormulaResult, formulaText: string): void {
     this._clearTimers(room);
     const g = room.game;
+    if (!g) return;
     const { loserId, eliminated } = resolveExplanation(g, res.ok);
     room.phase = 'result';
     room.lastResult = {
@@ -454,12 +601,12 @@ export class RoomManager {
     this._broadcastState(room);
   }
 
-  _handleMessage(ws, msg) {
+  _handleMessage(ws: WsClient, msg: ClientMessage): void {
     switch (msg.type) {
       case 'host_init': {
         const reqCode = msg.roomCode ? String(msg.roomCode).toUpperCase() : '';
         const existing = reqCode ? this.rooms.get(reqCode) : null;
-        let room;
+        let room: Room;
         if (existing && existing.phase !== 'over') {
           // Reconnecting to an existing room requires the secret host token
           // issued to the first host connection. The room code alone (which
@@ -510,7 +657,7 @@ export class RoomManager {
         }
 
         if (existingIdx >= 0) {
-          const entry = room.roster[existingIdx];
+          const entry = room.roster[existingIdx]!;
           if (entry.ws && entry.ws !== ws) {
             entry.ws.close(4001, 'Sesi dibuka di tab lain');
           }
@@ -600,8 +747,9 @@ export class RoomManager {
         const existingIdx = room.roster.findIndex((r) => r.isHostPlayer);
         if (enabled) {
           const name = makeUniqueName(msg.name || 'Laptop', room.roster, 'laptop-host');
-          if (existingIdx >= 0) {
-            room.roster[existingIdx].name = name;
+          const existingEntry = existingIdx >= 0 ? room.roster[existingIdx] : undefined;
+          if (existingEntry) {
+            existingEntry.name = name;
           } else {
             room.roster.unshift({
               token: 'laptop-host',
@@ -657,7 +805,7 @@ export class RoomManager {
         }
         const needBots = Math.max(1, 4 - humanCount);
         for (let i = 0; i < needBots; i++) {
-          const profile = BOT_PROFILES[i % BOT_PROFILES.length];
+          const profile = BOT_PROFILES[i % BOT_PROFILES.length]!;
           const botName = makeUniqueName(`${profile.name} (Bot)`, room.roster);
           room.roster.push({
             token: `bot-${crypto.randomUUID()}`,
@@ -716,10 +864,12 @@ export class RoomManager {
           return;
         }
         const targetId = Number(msg.targetId);
+        const lastId = room.game.lastId;
+        if (lastId === null) return;
         try {
-          point(room.game, room.game.lastId, targetId);
+          point(room.game, lastId, targetId);
         } catch (err) {
-          this._send(ws, { type: 'error_msg', message: err.message });
+          this._send(ws, { type: 'error_msg', message: err instanceof Error ? err.message : String(err) });
           return;
         }
         room.phase = 'explain';
@@ -750,7 +900,7 @@ export class RoomManager {
           this._send(ws, { type: 'formula_error', reason: 'Ketik atau tekan kartu untuk menyusun rumus dulu.' });
           return;
         }
-        const res = checkFormula(raw, room.game.cards);
+        const res: FormulaResult = checkFormula(raw, room.game.cards);
         const isSyntaxIncomplete =
           !res.ok &&
           res.value === undefined &&
@@ -797,7 +947,7 @@ export class RoomManager {
   }
 
   // Test-only helper exposed when server starts with testMode: true
-  forceExpireBuzzForTest(code) {
+  forceExpireBuzzForTest(code: string): boolean {
     if (!this.testMode) return false;
     const room = this.rooms.get(String(code || '').toUpperCase());
     if (!room || room.phase !== 'buzz') return false;
@@ -805,7 +955,7 @@ export class RoomManager {
     return true;
   }
 
-  forceExpireExplainForTest(code) {
+  forceExpireExplainForTest(code: string): boolean {
     if (!this.testMode) return false;
     const room = this.rooms.get(String(code || '').toUpperCase());
     if (!room || room.phase !== 'explain' || !room.game) return false;
@@ -813,7 +963,7 @@ export class RoomManager {
     return true;
   }
 
-  closeAll() {
+  closeAll(): void {
     clearInterval(this.cleanupTimer);
     for (const room of this.rooms.values()) {
       this._clearTimers(room);

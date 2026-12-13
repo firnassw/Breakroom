@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { encodeQrMatrix, renderQrSvg, gfMul, rsGenerator } from '../game24/src/qr.js';
+import { encodeQrMatrix, renderQrSvg, gfMul, rsGenerator } from '../game24/src/qr.ts';
 
 function assertFinderAt(mods, tr, tc) {
   for (let r = 0; r < 7; r++) {

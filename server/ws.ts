@@ -1,13 +1,15 @@
 // Minimal zero-dependency RFC 6455 WebSocket server for Node.js http.Server.
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
+import type http from 'node:http';
+import type { Socket } from 'node:net';
 
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 export const MAX_MESSAGE_BYTES = 1048576; // 1 MB, per frame and per fragmented message
 
-function encodeFrame(opcode, payloadBuf) {
+function encodeFrame(opcode: number, payloadBuf: Buffer): Buffer {
   const len = payloadBuf.length;
-  let header;
+  let header: Buffer;
   if (len < 126) {
     header = Buffer.allocUnsafe(2);
     header[0] = 0x80 | opcode;
@@ -26,8 +28,22 @@ function encodeFrame(opcode, payloadBuf) {
   return Buffer.concat([header, payloadBuf]);
 }
 
+export interface WsClient {
+  on(event: 'message', listener: (raw: string) => void): this;
+  on(event: 'close', listener: () => void): this;
+  emit(event: 'message', raw: string): boolean;
+  emit(event: 'close'): boolean;
+}
+
 export class WsClient extends EventEmitter {
-  constructor(socket) {
+  socket: Socket;
+  closed: boolean;
+  buffer: Buffer;
+  fragChunks: Buffer[];
+  fragBytes: number;
+  fragOpcode: number;
+
+  constructor(socket: Socket) {
     super();
     this.socket = socket;
     this.closed = false;
@@ -37,23 +53,23 @@ export class WsClient extends EventEmitter {
     this.fragOpcode = 0;
 
     socket.setNoDelay(true);
-    socket.on('data', (chunk) => this._onData(chunk));
+    socket.on('data', (chunk: Buffer) => this._onData(chunk));
     socket.on('close', () => this._cleanup());
     socket.on('error', () => this._cleanup());
   }
 
-  send(data) {
+  send(data: unknown): void {
     if (this.closed || this.socket.destroyed) return;
     const text = typeof data === 'string' ? data : JSON.stringify(data);
     this.socket.write(encodeFrame(0x1, Buffer.from(text, 'utf8')));
   }
 
-  ping() {
+  ping(): void {
     if (this.closed || this.socket.destroyed) return;
     this.socket.write(encodeFrame(0x9, Buffer.alloc(0)));
   }
 
-  close(code = 1000, reason = '') {
+  close(code = 1000, reason = ''): void {
     if (this.closed) return;
     const reasonBuf = Buffer.from(reason, 'utf8');
     const payload = Buffer.allocUnsafe(2 + reasonBuf.length);
@@ -65,7 +81,7 @@ export class WsClient extends EventEmitter {
     this._cleanup();
   }
 
-  _cleanup() {
+  _cleanup(): void {
     if (this.closed) return;
     this.closed = true;
     this.buffer = Buffer.alloc(0);
@@ -74,12 +90,12 @@ export class WsClient extends EventEmitter {
     this.emit('close');
   }
 
-  _onData(chunk) {
+  _onData(chunk: Buffer): void {
     this.buffer = this.buffer.length ? Buffer.concat([this.buffer, chunk]) : chunk;
 
     while (this.buffer.length >= 2) {
-      const b0 = this.buffer[0];
-      const b1 = this.buffer[1];
+      const b0 = this.buffer.readUInt8(0);
+      const b1 = this.buffer.readUInt8(1);
       const fin = (b0 & 0x80) !== 0;
       const opcode = b0 & 0x0f;
       const masked = (b1 & 0x80) !== 0;
@@ -114,7 +130,7 @@ export class WsClient extends EventEmitter {
       this.buffer.copy(payload, 0, offset, offset + payloadLen);
       if (masked) {
         const mask = this.buffer.subarray(maskOffset, maskOffset + 4);
-        for (let i = 0; i < payloadLen; i++) payload[i] ^= mask[i & 3];
+        for (let i = 0; i < payloadLen; i++) payload[i] = payload.readUInt8(i) ^ mask.readUInt8(i & 3);
       }
 
       this.buffer = this.buffer.subarray(offset + payloadLen);
@@ -149,7 +165,7 @@ export class WsClient extends EventEmitter {
       }
 
       if (fin) {
-        const full = this.fragChunks.length === 1 ? this.fragChunks[0] : Buffer.concat(this.fragChunks);
+        const full = this.fragChunks.length === 1 ? this.fragChunks[0]! : Buffer.concat(this.fragChunks);
         const op = this.fragOpcode;
         this.fragChunks = [];
         this.fragBytes = 0;
@@ -162,9 +178,22 @@ export class WsClient extends EventEmitter {
   }
 }
 
+export interface AttachWebSocketServerOptions {
+  path?: string;
+  onConnection?: (client: WsClient, url: URL) => void;
+}
+
+export interface WebSocketServerHandle {
+  clients: Set<WsClient>;
+  closeAll(): void;
+}
+
 /** Attaches a WebSocket endpoint on `path` to an existing Node http.Server. */
-export function attachWebSocketServer(server, { path = '/ws', onConnection } = {}) {
-  const clients = new Set();
+export function attachWebSocketServer(
+  server: http.Server,
+  { path = '/ws', onConnection }: AttachWebSocketServerOptions = {}
+): WebSocketServerHandle {
+  const clients = new Set<WsClient>();
 
   const heartbeat = setInterval(() => {
     for (const c of clients) {
@@ -199,7 +228,7 @@ export function attachWebSocketServer(server, { path = '/ws', onConnection } = {
       ].join('\r\n')
     );
 
-    const client = new WsClient(socket);
+    const client = new WsClient(socket as Socket);
     clients.add(client);
     client.on('close', () => clients.delete(client));
     onConnection?.(client, reqUrl);

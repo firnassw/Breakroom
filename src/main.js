@@ -1,6 +1,6 @@
 // Main application controller: connects pure game logic, stylized 3D dioramas,
 // procedural audio, character portraits, minimal HUD, and expo booth controls.
-import { CASES, COPING, CLOSING } from './data.js';
+import { CASES, COPING, CLOSING } from './data.ts';
 import {
   newCaseState,
   registerFind,
@@ -17,7 +17,7 @@ import {
   accuseCoping,
   breakdown,
   starsFor,
-} from './game.js';
+} from './game.ts';
 import * as audio from './audio.js';
 import { getPortraitSvg, renderLabVisual, renderPostPhoto } from './portraits.js';
 import { SceneManager } from './scenes/sceneManager.js';
