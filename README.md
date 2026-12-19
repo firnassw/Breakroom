@@ -4,144 +4,177 @@
 
 **Break sebentar, main sebentar.**
 
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.18-13412B?style=flat-square&logo=node.js&logoColor=FBF6EA)](#cara-menjalankan)
-[![Three.js](https://img.shields.io/badge/Three.js-r187%20Bundled-B8831E?style=flat-square)](#arsitektur--keunggulan-teknis)
-[![Zero CDN](https://img.shields.io/badge/External%20CDN-0%20Deps-13412B?style=flat-square)](#arsitektur--keunggulan-teknis)
-[![Zero Runtime Deps](https://img.shields.io/badge/Runtime%20Dependencies-Pure%20Node.js-140F0B?style=flat-square)](#arsitektur--keunggulan-teknis)
+Ruang break digital berisi dua game kecil. Buka halamannya, klik layar komputer retro di meja 3D, lalu pilih game. Tanpa install, tanpa akun.
+
+**[Main sekarang](https://coping-corner.firnaswahid.workers.dev)** · [Versi statis](https://coping-corner.vercel.app)
 
 <br />
 
-<img src="docs/images/hub-overview.png" alt="Tampilan Menu Utama Breakroom" width="840" />
+<img src="docs/images/homepage-meja-3d.svg" alt="Homepage Breakroom: meja retro 3D dengan komputer CRT" width="840" />
 
 </div>
 
 ---
 
-## Tentang Proyek
+## Tentang Breakroom
 
-**Breakroom** adalah ruang break digital: adegan meja retro 3D dengan komputer CRT yang bisa diklik untuk masuk ke menu game. Di dalamnya ada dua game kecil buat jeda sebentar, tanpa perlu install dan tanpa akun. Seluruh bundle berjalan mandiri tanpa ketergantungan CDN eksternal.
+Breakroom adalah produk game web ringan untuk jeda singkat. Homepage-nya berupa adegan meja retro 3D (Three.js) dengan komputer CRT di tengah; klik layarnya dan kamera masuk ke menu game yang sederhana. Di dalamnya ada dua game:
 
----
+- **Detektif Breakroom** — game misteri solo, tiga kasus ringan di ruang break kantor.
+- **Kartu 24** — game kartu multiplayer, adu cepat menyusun empat kartu jadi angka 24, HP pemain jadi buzzer.
 
-## Dua Permainan Utama
+Semua halaman hasil build adalah file HTML mandiri tanpa ketergantungan CDN eksternal, jadi tetap jalan di jaringan yang memblokir CDN luar.
 
-| Detektif Breakroom | Kartu 24 Multiplayer |
-| :---: | :---: |
-| <img src="docs/images/detektif-tkp.png" alt="TKP 3D Ruang Break Malam" width="420" /> | <img src="docs/images/game24-table.png" alt="Meja Kartu 24 3D" width="420" /> |
-| **Game detektif 3D bergaya investigasi kasus** | **Adu cepat hitung 24 dengan buzzer HP real-time** |
+<img src="docs/images/menu-game.svg" alt="Menu game Breakroom" width="840" />
 
-### 1. Detektif Breakroom
-Pemain berperan sebagai detektif yang memecahkan misteri ringan di ruang break kantor dalam **3 kasus berbeda**:
-- **Kasus 1 — Bintang di Pantry** *(Ruang Break Malam)*: catatan misterius di kulkas dan stiker bintang.
-- **Kasus 2 — Jejak di Taman Kantor** *(Taman Pagi)*: keranjang piknik dan jejak sepatu di tanah basah.
-- **Kasus 3 — Halaman yang Hilang** *(Meja Komunal)*: sobekan halaman buku resep camilan.
+## Fitur
 
-Setiap kasus berjalan dalam **4 tahap berurutan** yang saling mengunci (*Penangkapan* baru terbuka setelah semua tahap selesai):
-1. **TKP 3D:** eksplorasi ruangan 3D interaktif (Three.js, pencahayaan real-time, bayangan, *raycasting*, dan paralaks kamera) untuk menemukan 6 barang bukti.
-2. **Lab Bukti:** mencocokkan bukti kunci dengan 3 sampel pembanding.
-3. **Interogasi:** tanya-jawab bersama 3 terduga dengan catatan alibi & petunjuk otomatis.
-4. **Ungkap Pelaku:** menuduh pelaku berdasarkan bukti yang terkumpul (skor maksimal total **450**, rating 1–3 bintang).
+- **Homepage 3D interaktif** — adegan meja retro real-time, geser untuk melihat sekeliling, klik layar CRT untuk zoom masuk ke menu.
+- **Empat tema warna** dan mode siang/malam, plus kontrol volume suara.
+- **Tanpa install, tanpa akun** — cukup buka link dan main.
+- **Bundle mandiri** — setiap halaman di `dist/` adalah satu file HTML self-contained (esbuild), termasuk Three.js di dalamnya.
+- **Server tanpa runtime dependency** — server lokal hanya memakai modul bawaan Node.js, termasuk server WebSocket yang ditulis sendiri.
+- **Multiplayer online** — Kartu 24 berjalan di Cloudflare Workers + Durable Objects, satu room per kode.
 
-Seluruh aset, potret karakter, audio prosedural, dan library Three.js dibundle menjadi **1 file HTML mandiri (`< 1 MB`)** sehingga tetap bisa dibuka langsung secara luring.
+## Dua Game
 
-### 2. Kartu 24 Multiplayer
-Permainan kartu klasik untuk **3+ pemain** di mana layar laptop menjadi meja utama 3D dan setiap HP pemain berubah menjadi buzzer pribadi:
+### Detektif Breakroom
 
-<p align="center">
-  <img src="docs/images/game24-phone.png" alt="Tampilan Buzzer HP Pemain" width="240" />
-</p>
+<img src="docs/images/detektif-tkp.svg" alt="TKP 3D Detektif Breakroom, kasus Bintang di Pantry" width="840" />
 
-- **Selalu Solvable:** setiap pembagian 4 kartu (`1–10`, `1 = AS`) diperiksa terlebih dahulu oleh *brute-force solver* agar dipastikan selalu bisa membentuk angka `24`.
-- **Buzzer HP via QR Code:** scan QR dari HP lewat jaringan Wi-Fi lokal atau **Cloudflare Quick Tunnel** (`npm run tunnel`), langsung terhubung ke server tanpa perlu menginstal aplikasi tambahan.
-- **Server-Authoritative:** waktu tekan buzzer dan hitung mundur **60 detik** dicatat langsung di server Node.js lewat WebSocket; pemain yang menekan paling akhir wajib menunjuk pemain lain untuk menjelaskan cara hitungnya.
-- **Kalkulator Langkah & Parser Aman:** verifikasi rumus tanpa `eval()`, mendukung mode input bertahap (hitung hasil per langkah tanpa repot menulis tanda kurung) serta memastikan keempat kartu dipakai tepat satu kali.
-- **Mode Demo vs Bot:** tersedia mode latihan 1 HP (atau laptop) melawan lawan simulasi.
+Pecahkan tiga misteri ringan di ruang break kantor:
 
----
+1. **Bintang di Pantry** — catatan misterius di kulkas dan stiker bintang.
+2. **Jejak di Taman Kantor** — keranjang piknik dan jejak sepatu di tanah basah.
+3. **Halaman yang Hilang** — sobekan halaman buku resep camilan.
 
-## Arsitektur & Keunggulan Teknis
+Setiap kasus berjalan dalam empat tahap berurutan:
 
-- **Zero External CDN:** seluruh HTML hasil build di `dist/` sudah *self-contained* (`esbuild`), aman di jaringan yang memblokir CDN luar.
-- **Zero Runtime Dependencies:** server HTTP, server WebSocket (**RFC 6455** kustom di [`server/ws.ts`](server/ws.ts)), dan manajemen room ([`server/room.ts`](server/room.ts)) dibangun memakai modul bawaan Node.js saja—langsung jalan setelah clone.
-- **QR Encoder TypeScript:** generator QR Code ISO/IEC 18004 (Byte mode, ECC Level M, Versi 1–10) ditulis dari nol di [`game24/src/qr.ts`](game24/src/qr.ts) lengkap dengan verifikasi Reed-Solomon.
-- **TypeScript Strict:** server dan seluruh logika game (`server/`, `src/game.ts`, `src/data.ts`, logika `game24/src/`) bertipe strict dan dicek dengan `npm run typecheck`; sintaksnya erasable sehingga Node menjalankannya langsung tanpa transpiler dan tanpa runtime dependency.
-- **Kompresi Brotli/Gzip:** server menyajikan bundle HTML terkompresi dari cache memori (modul `zlib` bawaan) plus ETag, sehingga transfer ke HP pemain turun sekitar 75% (mis. Kartu 24: 676 KB → 158 KB).
-- **Prosedural Audio & Three.js:** efek suara dan suasana ruangan 3D dirender ringan langsung di browser.
+1. **TKP 3D** — jelajahi ruangan 3D dan temukan 6 barang bukti.
+2. **Lab Bukti** — cocokkan bukti kunci dengan sampel pembanding.
+3. **Interogasi** — tanya tiga terduga, catatan alibi dan petunjuk tercatat otomatis.
+4. **Ungkap** — tuduh pelaku berdasarkan bukti yang terkumpul.
 
----
+Skor maksimal total 450 dengan rating 1–3 bintang. Game ini satu file HTML di bawah 1 MB dan bisa dimainkan luring: buka langsung [`dist/detektif-breakroom.html`](dist/detektif-breakroom.html) tanpa server. Seluruh nama tokoh dan alur kejadian bersifat fiktif.
 
-## Demo Publik
+### Kartu 24
 
-- **Online penuh (hub + Detektif + Kartu 24 multiplayer):** disiapkan untuk **Cloudflare Workers + Durable Objects** (gratis, tanpa kartu kredit) di folder [`cloudflare/`](cloudflare/). Worker menyajikan bundle statis `dist/` dan setiap room Kartu 24 berjalan di satu Durable Object per kode room, memakai logika room yang sama persis dengan server lokal ([`server/room.ts`](server/room.ts)): token host rahasia, maks 12 pemain, timer server-authoritative, aturan penekan terakhir menunjuk. Live di https://coping-corner.firnaswahid.workers.dev — multiplayer Kartu 24 online jalan di sana dan QR buzzer otomatis mengarah ke URL tersebut. Agar auto-deploy tiap push ke `main`, hubungkan repo ini di dashboard Cloudflare (Workers & Pages > coping-corner > Settings > Build / Workers Builds) dengan build command `npm run build` dan deploy command `npx wrangler deploy -c cloudflare/wrangler.toml`.
-- **Hub + Detektif statis:** juga live di https://coping-corner.vercel.app (Vercel, root directory `dist`). Di sana Kartu 24 multiplayer tidak jalan karena Vercel tidak menjalankan server WebSocket; pakai URL Cloudflare untuk main online.
-- **Mode lokal tetap jalan:** `npm run tunnel` di laptop (server Node lokal + Cloudflare Quick Tunnel), tanpa internet pun LAN tetap bisa.
+<img src="docs/images/kartu-24-meja.svg" alt="Meja Kartu 24 dengan empat kartu dan buzzer" width="840" />
 
-## Cara Menjalankan
+Game kartu untuk 3 pemain atau lebih. Layar laptop jadi meja utama 3D, setiap HP pemain jadi buzzer pribadi lewat QR code.
 
-**Prasyarat:** [Node.js](https://nodejs.org/) v22.18 atau lebih baru (server TypeScript dijalankan langsung lewat type stripping bawaan Node, tanpa langkah compile). *(Opsional: [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) bila ingin membuat link tunnel HTTPS publik untuk QR Kartu 24 tanpa Wi-Fi yang sama.)*
+Cara main singkat:
+
+1. Host membuat room, pemain bergabung dengan scan QR dari HP.
+2. Setiap ronde dibuka empat kartu angka 1–10 (AS = 1). Setiap pembagian sudah diperiksa solver, jadi selalu ada cara membentuk angka 24 dengan `+ − × ÷`.
+3. Pemain menekan buzzer di HP saat menemukan caranya. Waktu tekan dan hitung mundur 60 detik dicatat server.
+4. Pemain yang menekan paling akhir wajib menunjuk satu pemain lain untuk menjelaskan cara hitungnya. Kalau yang ditunjuk tidak bisa, ia kalah; kalau bisa, penekan terakhir yang kalah.
+5. Rumus diverifikasi kalkulator langkah di dalam game, tanpa `eval()`, dan keempat kartu harus dipakai tepat satu kali.
+
+Tersedia juga mode demo melawan bot untuk latihan sendiri.
+
+> **Catatan multiplayer:** Kartu 24 online butuh server WebSocket. Di link utama (Cloudflare Workers) multiplayer jalan penuh. Di versi statis Vercel, hub dan Detektif jalan, tetapi Kartu 24 multiplayer tidak, karena Vercel tidak menjalankan server WebSocket.
+
+## Main di Mana
+
+| Versi | Link | Isi |
+| :--- | :--- | :--- |
+| Online penuh | https://coping-corner.firnaswahid.workers.dev | Hub + Detektif + Kartu 24 multiplayer |
+| Statis | https://coping-corner.vercel.app | Hub + Detektif (Kartu 24 multiplayer tidak jalan) |
+| Lokal | `npm run tunnel` atau `npm start` | Semua, dari laptop sendiri |
+
+Nama repo dan subdomain masih memakai nama lama proyek ini; produknya sendiri sudah bernama Breakroom.
+
+## Cara Menjalankan Lokal
+
+Prasyarat: [Node.js](https://nodejs.org/) v22.18 atau lebih baru. Server TypeScript dijalankan langsung lewat type stripping bawaan Node, tanpa langkah compile dan tanpa runtime dependency. Opsional: [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) untuk link tunnel HTTPS publik.
 
 ```bash
-# 1. Clone repositori
+# Clone repositori
 git clone https://github.com/firnassw/Coping-Corner.git
 cd Coping-Corner
 
-# 2. Jalankan server lokal + otomatis buka Cloudflare Quick Tunnel
+# Jalankan server lokal + Cloudflare Quick Tunnel
+# (QR buzzer Kartu 24 bisa dipindai dari jaringan mana pun)
 npm run tunnel
 ```
 
-Buka **`http://localhost:3000`** di browser laptop. Untuk **Detektif Breakroom**, Anda bahkan bisa langsung membuka [`dist/detektif-breakroom.html`](dist/detektif-breakroom.html) secara luring tanpa menyalakan server.
+Buka `http://localhost:3000` di browser laptop.
 
-### Mode Lain & Pengembangan
+Perintah lain:
 
 ```bash
-# Jalankan hanya di jaringan lokal / LAN (tanpa tunnel)
+# Hanya jaringan lokal / LAN, tanpa tunnel
 npm start
 
 # Ganti port atau tentukan URL publik manual
 node server/index.ts --port 8080 --public-url https://contoh-domain.trycloudflare.com
 
-# Pasang devDependencies (esbuild, three, playwright-core) untuk rebuild & testing
+# Pasang devDependencies untuk build dan testing
 npm install
 
 # Build ulang semua bundle HTML ke dist/
 npm run build
 
-# Jalankan unit tests (QR encoder, logika Detektif, solver & aturan Kartu 24)
+# Cek tipe TypeScript (strict)
+npm run typecheck
+
+# Unit tests: QR encoder, logika Detektif, solver dan aturan Kartu 24, room
 npm test
 ```
 
-> Pengujian E2E browser lengkap tersedia di `tests/e2e.mjs`, `tests/game24.e2e.mjs`, dan `tests/game24.mp.e2e.mjs` (membutuhkan Chrome/Edge lokal via `playwright-core`).
+Pengujian E2E browser ada di `tests/e2e.mjs`, `tests/game24.e2e.mjs`, dan `tests/game24.mp.e2e.mjs` (butuh Chrome/Edge lokal lewat `playwright-core`).
 
----
+## Tech Stack
+
+- **Three.js** — adegan 3D homepage, TKP Detektif, dan meja Kartu 24, dibundle ke dalam HTML.
+- **TypeScript strict** — logika game dan server, dijalankan Node langsung tanpa transpiler.
+- **Node.js murni** — server HTTP, server WebSocket RFC 6455 kustom ([`server/ws.ts`](server/ws.ts)), manajemen room ([`server/room.ts`](server/room.ts)), kompresi Brotli/Gzip dari cache memori.
+- **esbuild** — bundler satu file HTML per halaman ([`build.mjs`](build.mjs)).
+- **QR encoder sendiri** — generator QR Code ISO/IEC 18004 ditulis dari nol di [`game24/src/qr.ts`](game24/src/qr.ts).
+- **Cloudflare Workers + Durable Objects** — hosting online dan room multiplayer, memakai logika room yang sama dengan server lokal ([`cloudflare/`](cloudflare/)).
+- **Vercel** — hosting versi statis dari folder `dist/`.
+
+Audio efek dan suasana dibuat prosedural di browser, tanpa file audio eksternal.
 
 ## Struktur Proyek
 
 ```text
-Coping-Corner/
-├── hub/src/          # Homepage 3D Breakroom (meja retro, klik CRT masuk menu)
-├── src/              # Sumber game Detektif Breakroom (Three.js TKP, Lab, Interogasi)
-├── game24/src/       # Sumber Kartu 24 (host 3D, buzzer HP, solver, parser, QR encoder)
-├── server/           # Server HTTP + WebSocket RFC 6455 + manager room & quick tunnel
-├── dist/             # Bundle HTML produksi siap pakai (zero CDN)
-├── tests/            # Unit tests & skrip verifikasi E2E
-├── docs/images/      # Cuplikan layar dokumentasi
-└── build.mjs         # Skrip bundler single-file HTML berbasis esbuild
+.
+├── hub/src/        # Homepage 3D Breakroom dan menu game
+├── src/            # Game Detektif Breakroom (TKP 3D, Lab, Interogasi, Ungkap)
+├── game24/src/     # Game Kartu 24 (meja host 3D, buzzer HP, solver, parser, QR)
+├── server/         # Server lokal: HTTP, WebSocket, room, quick tunnel
+├── cloudflare/     # Worker + Durable Object untuk versi online
+├── dist/           # Bundle HTML hasil build, siap disajikan
+├── docs/images/    # Gambar dokumentasi README
+├── logo/breakroom/ # Logo Breakroom (symbol, horizontal, favicon)
+├── tests/          # Unit tests dan skrip E2E
+├── build.mjs       # Skrip build bundle HTML
+└── package.json
 ```
 
----
+## Deploy
+
+**Cloudflare Workers (online penuh).** Push ke `main` ter-deploy otomatis lewat Workers Builds dengan build command `npm run build` dan deploy command `npx wrangler deploy -c cloudflare/wrangler.toml`. Deploy manual:
+
+```bash
+npm run deploy:cf
+```
+
+**Vercel (statis).** Root directory `dist`, tanpa build command tambahan karena bundle hasil build sudah ada di repo.
 
 ## Identitas Visual
 
-Breakroom memakai palet hijau hutan, krem, dan terakota dengan tipografi Plus Jakarta Sans + IBM Plex Mono. Tagline: **break sebentar, main sebentar**.
+Logo Breakroom adalah **Sudut Ruang**: ruangan isometrik geometris hijau hutan, terakota, dan mustard, tanpa objek literal. Aset logo ada di [`logo/breakroom/`](logo/breakroom/) (symbol, horizontal, favicon). Tipografi memakai Plus Jakarta Sans dan IBM Plex Mono.
 
-| Warna | Kode HEX | Peran |
+| Warna | Kode | Peran |
 | :--- | :--- | :--- |
-| **Hijau Hutan** | `#13412B` | Warna utama, latar logo & layar |
-| **Krem** | `#FBF6EA` | Teks & simbol di atas latar gelap |
-| **Terakota** | `#C65D3B` | Aksen, CTA, highlight |
+| Hijau hutan | `#2E5E43` | Warna utama logo dan menu |
+| Terakota | `#C65D3B` | Aksen dan tombol utama |
+| Mustard | `#E9B44C` | Aksen kedua |
+| Krem | `#FBF6EA` | Latar terang dan teks di atas gelap |
 
----
+## Lisensi
 
-## Catatan
-
-Seluruh nama tokoh dan alur kejadian di dalam *Detektif Breakroom* bersifat **fiktif**.
+[ISC](LICENSE) © 2026 Breakroom contributors.
