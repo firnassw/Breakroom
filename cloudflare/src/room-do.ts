@@ -1,6 +1,6 @@
 // Durable Object hosting exactly one Kartu 24 room (one DO per room code).
 // All game rules live in the shared, transport-agnostic RoomManager
-// (server/room.ts) — the same code the offline Node expo server runs.
+// (server/room.ts) — the same code the offline Node server runs.
 // This file only adapts Workers WebSockets to the RoomSocket shape and
 // schedules idle cleanup via alarms instead of a periodic interval.
 import { RoomManager, ROOM_IDLE_TTL_MS } from '../../server/room.ts';

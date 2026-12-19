@@ -1,5 +1,5 @@
 // Main application controller: connects pure game logic, stylized 3D dioramas,
-// procedural audio, character portraits, minimal HUD, and expo booth controls.
+// procedural audio, character portraits, minimal HUD, and break controls.
 import { CASES, COPING, CLOSING } from './data.ts';
 import {
   newCaseState,
@@ -841,7 +841,7 @@ function renderSolved() {
     .join('');
 
   el.solvedResearch.innerHTML = `
-    <div class="dossier-tag" style="color:#2f734c">Kartu Temuan Riset MSPD Kelompok 6 SI-C</div>
+    <div class="dossier-tag" style="color:#2f734c">Kartu Temuan Breakroom</div>
     <h3>${c.card.title}</h3>
     <p>${c.card.body}${c.card.stat ? ` <strong>(${c.card.stat})</strong>` : ''}</p>
     <p class="research-tip">${c.card.tip}</p>
@@ -1025,7 +1025,7 @@ el.lbForm.addEventListener('submit', (e) => {
   e.preventDefault();
   audio.playStamp();
   saveLeaderboardEntry(el.lbInitials.value, totalScore(), totalStars());
-  el.lbSavedMsg.textContent = 'Tersimpan ke papan skor expo!';
+  el.lbSavedMsg.textContent = 'Tersimpan ke papan skor!';
 });
 
 function fullReset() {

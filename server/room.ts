@@ -18,7 +18,7 @@ import {
   winner,
 } from '../game24/src/engine.ts';
 /**
- * Transport-agnostic socket the room logic talks to. The Node expo server
+ * Transport-agnostic socket the room logic talks to. The Node server
  * adapts its RFC 6455 client (server/ws.ts) and the Cloudflare Durable
  * Object adapts a Workers WebSocket; both satisfy this shape.
  */

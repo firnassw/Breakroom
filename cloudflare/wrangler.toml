@@ -1,4 +1,4 @@
-# Coping Corner — Cloudflare Workers + Durable Objects (Kartu 24 online).
+# Breakroom — Cloudflare Workers + Durable Objects (Kartu 24 online).
 # Deploy sekali:  npx wrangler login && npm run deploy:cf
 # Auto-deploy: hubungkan repo ini di dashboard Cloudflare > Workers & Pages >
 # coping-corner > Settings > Build (Workers Builds), build command

@@ -615,7 +615,7 @@ export function bookSpineTex(title = 'ARSIP', bgHex = '#35587d', accentHex = '#e
 
 export function campusFlyer(seed = 0) {
   const configs = [
-    { bg: '#f6efe0', head: '#2b5f44', acc: '#e3a544', title: 'SEMINAR', sub: 'MSPD SI-C' },
+    { bg: '#f6efe0', head: '#2b5f44', acc: '#e3a544', title: 'SEMINAR', sub: 'BREAKROOM' },
     { bg: '#eef3f8', head: '#2d4e78', acc: '#d45a4a', title: 'OPEN REC', sub: 'UKM KAMPUS' },
     { bg: '#fbf3e4', head: '#993d35', acc: '#e5b85c', title: 'DISKUSI', sub: 'TIPS KULIAH' },
   ];

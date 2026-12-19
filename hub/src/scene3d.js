@@ -1,4 +1,4 @@
-// Adegan 3D homepage Coping Corner (Three.js, model prosedural).
+// Adegan 3D homepage Breakroom (Three.js, model prosedural).
 import * as THREE from 'three';
 
 (function () {
@@ -24,7 +24,7 @@ import * as THREE from 'three';
   renderer.toneMappingExposure = 1.08;
   if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
-  renderer.domElement.setAttribute('aria-label', 'Adegan 3D sudut rehat Coping Corner. Geser buat lihat sekeliling, klik layar komputer buat masuk ke menu game.');
+  renderer.domElement.setAttribute('aria-label', 'Adegan 3D ruang break Breakroom. Geser buat lihat sekeliling, klik layar komputer buat masuk ke menu game.');
   renderer.domElement.setAttribute('role', 'img');
 
   var scene = new THREE.Scene();
@@ -147,7 +147,7 @@ import * as THREE from 'three';
     note(500, 150, 230, 150, '#fbf6ea', ['siapa di', 'balik akun?'], 0.03);
     note(820, 230, 190, 170, '#bfe3c0', ['6 x 4', '= 24'], 0.06);
     note(640, 460, 220, 150, '#f4b8c1', ['minum', 'air ya'], -0.04);
-    note(300, 490, 230, 140, '#fbf6ea', ['rehat itu', 'produktif'], 0.04);
+    note(300, 490, 230, 140, '#fbf6ea', ['break itu', 'produktif'], 0.04);
     note(95, 430, 130, 130, '#fbf6ea', ['?'], -0.1);
     note(920, 480, 140, 140, '#f7e08b', ['24'], 0.08);
   });
@@ -157,6 +157,24 @@ import * as THREE from 'three';
   var screenCanvas = document.createElement('canvas'); screenCanvas.width = 640; screenCanvas.height = 488;
   var screenTex = new THREE.CanvasTexture(screenCanvas);
   if ('colorSpace' in screenTex) screenTex.colorSpace = THREE.SRGBColorSpace;
+  function drawMark(ctx, x, y, s) {
+    /* Logo Breakroom: Sudut Ruang, ruangan isometrik geometris */
+    var u = s / 100;
+    ctx.save(); ctx.translate(x, y); ctx.scale(u, u);
+    function poly(pts, fill) {
+      ctx.fillStyle = fill; ctx.beginPath();
+      pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+      ctx.closePath(); ctx.fill();
+    }
+    poly([[50, 8], [89, 30], [50, 52], [11, 30]], '#E9B44C');
+    poly([[11, 30], [50, 52], [50, 92], [11, 70]], '#2E5E43');
+    poly([[89, 30], [50, 52], [50, 92], [89, 70]], '#C65D3B');
+    ctx.globalAlpha = 0.92;
+    poly([[50, 52], [70, 41], [70, 71], [50, 82]], '#F3E9D2');
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#F3E9D2'; ctx.beginPath(); ctx.arc(31, 60, 5.5, 0, 7); ctx.fill();
+    ctx.restore();
+  }
   function drawScreen(theme) {
     var ctx = screenCanvas.getContext('2d'), w = 640, h = 488;
     var g = ctx.createLinearGradient(0, 0, 0, h);
@@ -165,13 +183,13 @@ import * as THREE from 'three';
     ctx.fillStyle = 'rgba(255,255,255,.30)';
     for (var y = 4; y < h; y += 9) for (var x = 4; x < w; x += 9) { ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 7); ctx.fill(); }
     ctx.fillStyle = 'rgba(251,246,234,.95)';
-    ctx.font = '800 54px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '900 46px "Plus Jakarta Sans", sans-serif';
     ctx.shadowColor = 'rgba(251,246,234,.55)'; ctx.shadowBlur = 14;
-    ctx.fillText('coping corner', 84, h - 108);
+    drawMark(ctx, 84, h - 196, 72); ctx.fillText('BREAKROOM', 84, h - 108);
     ctx.shadowBlur = 0;
     ctx.font = '600 21px "IBM Plex Mono", monospace';
     ctx.fillStyle = 'rgba(251,246,234,.72)';
-    ctx.fillText('SUDUT REHAT MAHASISWA', 88, h - 66);
+    ctx.fillText('BREAK SEBENTAR, MAIN SEBENTAR', 88, h - 66);
     screenTex.needsUpdate = true;
   }
   drawScreen(0);
@@ -221,7 +239,7 @@ import * as THREE from 'three';
         for (var i = 0; i < 7; i++) ctx.fillRect(w * .2 + Math.random() * w * .4, h * (.76 + i * .032), 40 + Math.random() * 70, 5);
         ctx.fillStyle = '#fdf3df'; ctx.textAlign = 'center';
         ctx.font = '800 64px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('REHAT', w / 2, 96);
+        ctx.fillText('BREAK', w / 2, 96);
       } else {
         var g2 = ctx.createLinearGradient(0, 0, 0, h);
         g2.addColorStop(0, '#cfe3dd'); g2.addColorStop(1, '#5e8f8a');
@@ -370,16 +388,22 @@ import * as THREE from 'three';
     var m = plane(s, s, new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.8 }));
     place(m, x, y, 0.775, 0, 0, rot); crt.add(m);
   }
-  chinSticker(stickerTex('rehat\ndulu', '#f7e08b', '#6b5200'), -0.88, 0.98, 0.3, -0.07);
-  chinSticker(stickerTex('napas', '#f4b8c1', '#7c1d44'), 0.06, 1.0, 0.32, 0.05);
+  chinSticker(stickerTex('break\ndulu', '#f7e08b', '#6b5200'), -0.88, 0.98, 0.3, -0.07);
+  chinSticker(stickerTex('kopi\ndulu', '#f4b8c1', '#7c1d44'), 0.06, 1.0, 0.32, 0.05);
   chinSticker(stickerTex('24', '#2e6b45', '#fbf6ea', true), 0.47, 1.0, 0.3, 0);
   chinSticker(stickerTex('?', '#c65d3b', '#fbf6ea'), 0.9, 1.0, 0.32, -0.05);
-  var chinLogo = plane(0.78, 0.21, new THREE.MeshBasicMaterial({ map: textTex('coping', '#173b2a', 62), transparent: true }));
-  place(chinLogo, -0.72, 0.64, 0.775); crt.add(chinLogo);
+  var chinLogoTex = canvasTex(512, 110, function (ctx, w, h) {
+    ctx.clearRect(0, 0, w, h);
+    drawMark(ctx, 4, 9, 92);
+    ctx.fillStyle = '#173b2a'; ctx.font = '900 44px "Plus Jakarta Sans", sans-serif';
+    ctx.textBaseline = 'middle'; ctx.fillText('BREAKROOM', 112, h / 2 + 2);
+  });
+  var chinLogo = plane(1.02, 0.22, new THREE.MeshBasicMaterial({ map: chinLogoTex, transparent: true }));
+  place(chinLogo, -0.6, 0.64, 0.775); crt.add(chinLogo);
   var labelTex = canvasTex(320, 64, function (ctx, w, h) {
     ctx.strokeStyle = '#8a7a5c'; ctx.lineWidth = 3; ctx.strokeRect(4, 8, w - 8, h - 16);
     ctx.fillStyle = '#8a7a5c'; ctx.font = '600 27px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('TARIK NAPAS DULU', w / 2, h / 2 + 1);
+    ctx.fillText('BREAK SEBENTAR', w / 2, h / 2 + 1);
   });
   var chinLabel = plane(0.52, 0.105, new THREE.MeshBasicMaterial({ map: labelTex, transparent: true }));
   place(chinLabel, 0.12, 0.64, 0.775); crt.add(chinLabel);

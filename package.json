@@ -1,16 +1,16 @@
 {
-  "name": "coping-corner",
+  "name": "breakroom",
   "version": "1.0.0",
-  "description": "Coping Corner — Expo Games MSPD Kelompok 6 SI-C: Detektif Second Account & Game Kartu 24 Multiplayer",
+  "description": "Breakroom — ruang break digital berisi dua game kecil: Detektif Second Account & Kartu 24 Multiplayer",
   "main": "server/index.ts",
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p cloudflare/tsconfig.json",
     "start": "node server/index.ts",
-    "expo": "node server/index.ts --tunnel",
     "test": "node tests/qr.test.mjs && node tests/logic.test.mjs && node tests/game24.logic.test.mjs && node tests/room.auth.test.mjs && node tests/cloudflare.room.test.mjs",
     "dev:cf": "wrangler dev -c cloudflare/wrangler.toml",
-    "deploy:cf": "npm run build && wrangler deploy -c cloudflare/wrangler.toml"
+    "deploy:cf": "npm run build && wrangler deploy -c cloudflare/wrangler.toml",
+    "tunnel": "node server/index.ts --tunnel"
   },
   "keywords": [],
   "author": "",

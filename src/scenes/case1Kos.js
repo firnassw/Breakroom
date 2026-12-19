@@ -489,7 +489,7 @@ export function buildCase1(root, scene, api) {
     ['METOPEN', '#418259', '#f2cf7a'],
     ['BIOLOGI', '#6f578c', '#e6c57a'],
     ['DESAIN', '#a36238', '#f2e0b6'],
-    ['MSPD', '#2d576e', '#e5a84c'],
+    ['REHAT', '#2d576e', '#e5a84c'],
   ];
   for (let b = 0; b < bookSpecs.length; b++) {
     const [title, bg, acc] = bookSpecs[b];

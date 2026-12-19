@@ -1,4 +1,4 @@
-// HTTP + WebSocket server for Expo Hub, Detektif Second Account, and Game Kartu 24 multiplayer.
+// HTTP + WebSocket server for Breakroom hub, Detektif Second Account, and Game Kartu 24 multiplayer.
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -312,7 +312,7 @@ if (isMain) {
 
   const srv = await startServer({ port, publicUrl, tunnel });
   console.log('===========================================');
-  console.log('Server Coping Corner (MSPD Kelompok 6 SI-C) aktif!');
+  console.log('Server Breakroom aktif!');
   console.log(`Menu Utama Laptop : ${srv.localUrl}`);
   console.log(`Jaringan Lokal    : ${srv.lanUrl}`);
   if (publicUrl) console.log(`URL Publik (QR)   : ${publicUrl}`);

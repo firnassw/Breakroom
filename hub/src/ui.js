@@ -1,4 +1,4 @@
-// Interaksi homepage Coping Corner: wake/sleep, tema, siang-malam, volume, popup.
+// Interaksi homepage Breakroom: wake/sleep, tema, siang-malam, volume, popup.
 (function () {
   var body = document.body;
   var os = document.getElementById('os');
@@ -147,14 +147,14 @@
   }
   function closePopup() { popupWrap.classList.remove('open'); }
   function openAbout() {
-    openPopup('Tentang Coping Corner',
-      '<p><strong>Coping Corner</strong> adalah sudut rehat digital buatan Kelompok 6 MSPD SI-C, mahasiswa Sistem Informasi UPN &ldquo;Veteran&rdquo; Yogyakarta.</p>' +
-      '<p>Berangkat dari riset kami tentang second account Instagram, strategi coping stres akademik, dan kesehatan mental mahasiswa, kami membuat dua game kecil sebagai jeda yang sehat di tengah hari yang penuh.</p>' +
+    openPopup('Tentang Breakroom',
+      '<p><strong>Breakroom</strong> adalah ruang break digital: meja retro, komputer tua, dan dua game kecil buat jeda sebentar.</p>' +
+      '<p>Klik layarnya, masuk ke menu, pilih game yang cocok sama energimu. Yang mikir pelan sendirian, atau yang rame-rame pakai HP masing-masing.</p>' +
       '<ul>' +
       '<li><strong>Detektif Second Account</strong> &mdash; game misteri solo, 3 kasus, 4 tahap per kasus.</li>' +
       '<li><strong>Kartu 24</strong> &mdash; game hitung multiplayer dengan buzzer HP, sampai 12 pemain.</li>' +
       '</ul>' +
-      '<p>Rehat sebentar itu bukan malas. Kadang itu cara paling masuk akal buat lanjut lagi.</p>');
+      '<p>Break sebentar itu bukan malas. Kadang itu cara paling masuk akal buat lanjut lagi.</p>');
   }
   document.getElementById('popup-close').addEventListener('click', function () { closePopup(); beep(523, 0, 0.09); });
   popupWrap.addEventListener('click', function (e) { if (e.target === popupWrap) closePopup(); });

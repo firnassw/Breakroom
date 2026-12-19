@@ -198,10 +198,12 @@
     border-bottom: 7px dotted var(--accent);
   }
   .hero-logo {
-    font-weight: 800; letter-spacing: -.035em;
-    font-size: clamp(34px, 3.2vw, 52px); color: var(--ink); line-height: 1;
+    display: inline-flex; align-items: center; gap: 12px;
+    font-weight: 900; letter-spacing: .14em;
+    font-size: clamp(26px, 2.6vw, 42px); color: var(--ink); line-height: 1;
   }
   .hero-logo em { font-style: normal; color: var(--accent); }
+  .logo-mark { width: 1.15em; height: 1.04em; flex: none; }
   .hero-chip {
     font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 700;
     border: 2px solid var(--ink); border-radius: 999px; padding: 4px 11px;
@@ -315,7 +317,7 @@
     place-items: center; background: #123524; color: #fbf6ea; text-align: center;
   }
   #boot.on { display: grid; }
-  #boot .boot-logo { font-size: clamp(34px, 6vw, 52px); font-weight: 800; letter-spacing: -.03em; }
+  #boot .boot-logo { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: clamp(28px, 5vw, 44px); font-weight: 900; letter-spacing: .16em; }
   #boot .boot-logo em { font-style: normal; color: #e8a183; }
   #boot .boot-sub { font-family: "IBM Plex Mono", monospace; font-size: 13px; letter-spacing: .08em; opacity: .75; margin-top: 8px; }
   #boot .boot-bar { width: 220px; height: 16px; border: 2px solid #fbf6ea; margin: 24px auto 0; padding: 2px; }

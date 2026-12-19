@@ -253,7 +253,7 @@ export const CASES: CaseData[] = [
     ],
     card: {
       title: 'Menyusun jadwal & mencari saran',
-      body: 'Dalam riset kami, menyusun jadwal dan mencari saran dari orang lain termasuk strategi coping yang dipakai mahasiswa untuk mengelola stres akademik.',
+      body: 'Menyusun jadwal dan mencari saran dari orang lain adalah cara rehat yang sehat saat kepala lagi penuh.',
       tip: 'Coba: tulis 3 deadline terdekatmu, lalu tanya satu orang yang pernah melewatinya.',
       stat: '', // isi dengan angka temuan riset kalian, mis. "xx% responden ..."
     },
@@ -383,7 +383,7 @@ export const CASES: CaseData[] = [
     ],
     card: {
       title: 'Berolahraga & mencari solusi',
-      body: 'Dalam riset kami, berolahraga dan mencari solusi atas masalah termasuk strategi coping yang dipakai mahasiswa untuk mengelola stres akademik.',
+      body: 'Berolahraga dan mencari solusi atas masalah adalah cara rehat yang sehat saat kepala lagi penuh.',
       tip: 'Coba: gerak 15 menit, lalu tulis satu langkah kecil yang bisa kamu lakukan hari ini.',
       stat: '',
     },
@@ -513,7 +513,7 @@ export const CASES: CaseData[] = [
     ],
     card: {
       title: 'Menulis jurnal & mengambil pelajaran',
-      body: 'Dalam riset kami, menulis jurnal dan mengambil pelajaran dari pengalaman termasuk strategi coping yang dipakai mahasiswa untuk mengelola stres akademik.',
+      body: 'Menulis jurnal dan mengambil pelajaran dari pengalaman adalah cara rehat yang sehat saat kepala lagi penuh.',
       tip: 'Coba: tulis satu kejadian hari ini dan satu hal yang kamu pelajari darinya.',
       stat: '',
     },
@@ -530,5 +530,5 @@ export const DIFFICULTY: Difficulty[] = [
 export const CLOSING: Closing = {
   title: 'Butuh teman cerita?',
   body: 'Stres akademik itu wajar. Kalau mulai terasa berat, ceritakan ke teman, dosen wali, atau layanan konseling kampus.',
-  credit: 'Hasil riset MSPD Kelompok 6 SI-C. Semua tokoh dan kejadian dalam game ini fiktif.',
+  credit: 'Breakroom, break sebentar main sebentar. Semua tokoh dan kejadian dalam game ini fiktif.',
 };
