@@ -4,7 +4,7 @@
   var os = document.getElementById('os');
   var scene = document.getElementById('scene');
   var awake = false, busy = false, theme = 0, volume = 0.7, lastVolume = 0.7;
-  var themeNames = ['Hutan Rehat', 'Senja Kampus', 'Malam Belajar', 'Kertas Catatan'];
+  var themeNames = ['Hutan Rehat', 'Senja Kantor', 'Malam Belajar', 'Kertas Catatan'];
 
   /* Sound */
   var actx = null;
@@ -151,7 +151,7 @@
       '<p><strong>Breakroom</strong> adalah ruang break digital: meja retro, komputer tua, dan dua game kecil buat jeda sebentar.</p>' +
       '<p>Klik layarnya, masuk ke menu, pilih game yang cocok sama energimu. Yang mikir pelan sendirian, atau yang rame-rame pakai HP masing-masing.</p>' +
       '<ul>' +
-      '<li><strong>Detektif Second Account</strong> &mdash; game misteri solo, 3 kasus, 4 tahap per kasus.</li>' +
+      '<li><strong>Detektif Breakroom</strong> &mdash; game misteri solo di ruang break kantor, 3 kasus, 4 tahap per kasus.</li>' +
       '<li><strong>Kartu 24</strong> &mdash; game hitung multiplayer dengan buzzer HP, sampai 12 pemain.</li>' +
       '</ul>' +
       '<p>Break sebentar itu bukan malas. Kadang itu cara paling masuk akal buat lanjut lagi.</p>');

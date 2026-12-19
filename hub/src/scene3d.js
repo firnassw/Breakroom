@@ -144,7 +144,7 @@ import * as THREE from 'three';
     ctx.beginPath(); ctx.moveTo(180, 150); ctx.lineTo(500, 110); ctx.lineTo(820, 190);
     ctx.lineTo(640, 420); ctx.lineTo(300, 450); ctx.closePath(); ctx.stroke();
     note(180, 190, 210, 170, '#f7e08b', ['tarik', 'napas'], -0.05);
-    note(500, 150, 230, 150, '#fbf6ea', ['siapa di', 'balik akun?'], 0.03);
+    note(500, 150, 230, 150, '#fbf6ea', ['siapa', 'pelakunya?'], 0.03);
     note(820, 230, 190, 170, '#bfe3c0', ['6 x 4', '= 24'], 0.06);
     note(640, 460, 220, 150, '#f4b8c1', ['minum', 'air ya'], -0.04);
     note(300, 490, 230, 140, '#fbf6ea', ['break itu', 'produktif'], 0.04);

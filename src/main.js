@@ -1,6 +1,6 @@
 // Main application controller: connects pure game logic, stylized 3D dioramas,
 // procedural audio, character portraits, minimal HUD, and break controls.
-import { CASES, COPING, CLOSING } from './data.ts';
+import { CASES, ACTIONS, CLOSING } from './data.ts';
 import {
   newCaseState,
   registerFind,
@@ -14,19 +14,19 @@ import {
   interroComplete,
   accuseUnlocked,
   accuseSuspect,
-  accuseCoping,
+  accuseActions,
   breakdown,
   starsFor,
 } from './game.ts';
 import * as audio from './audio.js';
-import { getPortraitSvg, renderLabVisual, renderPostPhoto } from './portraits.js';
+import { getPortraitSvg, renderLabVisual, renderCluePhoto } from './portraits.js';
 import { SceneManager } from './scenes/sceneManager.js';
 import { buildCase1 } from './scenes/case1Kos.js';
 import { buildCase2 } from './scenes/case2Taman.js';
 import { buildCase3 } from './scenes/case3Meja.js';
 
 const BUILDERS = [buildCase1, buildCase2, buildCase3];
-const LB_KEY = 'dsa_expo_leaderboard_v1';
+const LB_KEY = 'breakroom_detective_leaderboard_v1';
 
 const $ = (sel) => document.querySelector(sel);
 const el = {
@@ -60,7 +60,7 @@ const el = {
   btnTitleQuality: $('#btn-title-quality'),
   btnTitleMotion: $('#btn-title-motion'),
   screenIntro: $('#screen-intro'),
-  introIg: $('#intro-ig'),
+  introClue: $('#intro-clue'),
   introMeta: $('#intro-meta'),
   introTitle: $('#intro-title'),
   introClient: $('#intro-client'),
@@ -107,14 +107,14 @@ const el = {
   solvedTitle: $('#solved-title'),
   solvedBreakdown: $('#solved-breakdown'),
   solvedDialogue: $('#solved-dialogue'),
-  solvedResearch: $('#solved-research'),
+  solvedFinding: $('#solved-finding'),
   btnSolvedMenu: $('#btn-solved-menu'),
   btnSolvedNext: $('#btn-solved-next'),
   screenFinal: $('#screen-final'),
   finalScore: $('#final-score'),
   finalStars: $('#final-stars'),
   finalCases: $('#final-cases'),
-  finalCopingTags: $('#final-coping-tags'),
+  finalActionTags: $('#final-action-tags'),
   finalClosing: $('#final-closing'),
   lbForm: $('#lb-form'),
   lbInitials: $('#lb-initials'),
@@ -140,7 +140,7 @@ const session = {
   activeCaseIdx: 0,
   activeSuspectId: null,
   reactedSuspects: new Set(),
-  pickedCoping: [],
+  pickedActions: [],
   screen: 'title',
   idleSeconds: 0,
   idleWarn: false,
@@ -323,7 +323,7 @@ function updateHud() {
       btn.classList.toggle('done', intDone);
     } else if (s === 'corkboard') {
       btn.disabled = !unlocked;
-      btn.classList.toggle('done', st.suspectDone && st.copingDone);
+      btn.classList.toggle('done', st.suspectDone && st.answerDone);
     }
   });
 }
@@ -376,7 +376,7 @@ function startCase(idx) {
   session.states[idx] = newCaseState(idx);
   session.activeSuspectId = CASES[idx].suspects[0].id;
   session.reactedSuspects = new Set();
-  session.pickedCoping = [];
+  session.pickedActions = [];
   lastWrongSampleId = null;
   if (CASES[idx].lab.tutorialLens) {
     session.states[idx].lensesUsed.push(CASES[idx].lab.tutorialLens);
@@ -389,14 +389,14 @@ function renderIntro() {
   const c = curCase();
   el.introMeta.textContent = `Berkas #0${c.no} · ${c.place} · ${c.time}`;
   el.introTitle.textContent = c.title;
-  el.introIg.innerHTML = `
-    <div class="ig-header">
-      <span class="ig-handle">${c.account.handle}</span>
-      <span class="ig-time">${c.account.posted}</span>
+  el.introClue.innerHTML = `
+    <div class="clue-header">
+      <span class="clue-label">${c.note.label}</span>
+      <span class="clue-time">${c.note.found}</span>
     </div>
-    ${renderPostPhoto(c.id)}
-    <p class="ig-caption">${c.account.caption}</p>
-    <p class="ig-second">${c.account.second}</p>
+    ${renderCluePhoto(c.id)}
+    <p class="clue-caption">${c.note.caption}</p>
+    <p class="clue-second">${c.note.second}</p>
   `;
   const clientId = c.client.name.toLowerCase();
   el.introClient.innerHTML = `
@@ -681,7 +681,7 @@ function renderCorkboard() {
   const susCards = c.suspects
     .map((s) => {
       const alibi = s.qa[0].note;
-      const coping = s.qa[1].note;
+      const habit = s.qa[1].note;
       return `<div class="pin-card">
         <div class="pin-card-head">
           <div class="pin-avatar">${getPortraitSvg(s.id, 'react')}</div>
@@ -691,7 +691,7 @@ function renderCorkboard() {
           </div>
         </div>
         <p>${alibi}</p>
-        <p style="margin-top:4px; color:#2b593c">${coping}</p>
+        <p style="margin-top:4px; color:#2b593c">${habit}</p>
       </div>`;
     })
     .join('');
@@ -710,8 +710,8 @@ function renderCorkboard() {
       <p>${c.lab.result}</p>
     </div>
     <div class="pin-card">
-      <h4>Konteks Akun</h4>
-      <p>${c.account.handle}: "${c.account.caption}"</p>
+      <h4>Catatan Misterius</h4>
+      <p>${c.note.label}: "${c.note.caption}"</p>
     </div>
     ${susCards}
   `;
@@ -722,7 +722,7 @@ function renderReveal() {
   const st = curState();
 
   if (!st.suspectDone) {
-    el.revealHeading.textContent = 'Langkah 1 dari 2: Siapa pemilik akun kedua ini?';
+    el.revealHeading.textContent = 'Langkah 1 dari 2: Siapa yang melakukannya?';
     el.revealStep1.classList.remove('hidden');
     el.revealStep2.classList.add('hidden');
     el.revealStep1.innerHTML = `<div class="reveal-suspects">
@@ -745,7 +745,7 @@ function renderReveal() {
         if (ok) {
           audio.playStamp();
           el.revealFeedback.className = 'feedback-line ok';
-          el.revealFeedback.textContent = `Benar! ${c.suspects.find((s) => s.id === sid).name} adalah pemilik ${c.account.handle}. Sekarang pilih 2 strategi coping yang ia gunakan.`;
+          el.revealFeedback.textContent = `Benar! ${c.suspects.find((s) => s.id === sid).name} yang melakukannya. Sekarang pilih 2 hal yang sebenarnya ia lakukan.`;
           renderReveal();
         } else {
           audio.playMiss();
@@ -757,39 +757,39 @@ function renderReveal() {
       });
     });
   } else {
-    el.revealHeading.textContent = 'Langkah 2 dari 2: Pilih 2 strategi coping yang membantunya';
+    el.revealHeading.textContent = 'Langkah 2 dari 2: Pilih 2 hal yang sebenarnya ia lakukan';
     el.revealStep1.classList.add('hidden');
     el.revealStep2.classList.remove('hidden');
 
     el.revealStep2.innerHTML = `
-      <div class="coping-grid">
-        ${c.coping.options
+      <div class="action-grid">
+        ${c.answer.options
           .map((key) => {
-            const picked = session.pickedCoping.includes(key);
-            return `<button class="btn coping-btn ${picked ? 'picked' : ''}" data-coping="${key}">
-              ${picked ? '[Dipilih] ' : ''}${COPING[key]}
+            const picked = session.pickedActions.includes(key);
+            return `<button class="btn action-btn ${picked ? 'picked' : ''}" data-action="${key}">
+              ${picked ? '[Dipilih] ' : ''}${ACTIONS[key]}
             </button>`;
           })
           .join('')}
       </div>
       <div class="panel-footer">
-        <button id="btn-confirm-coping" class="btn btn-brass" ${session.pickedCoping.length === 2 ? '' : 'disabled'}>Konfirmasi Jawaban</button>
+        <button id="btn-confirm-answer" class="btn btn-brass" ${session.pickedActions.length === 2 ? '' : 'disabled'}>Konfirmasi Jawaban</button>
       </div>
     `;
 
-    el.revealStep2.querySelectorAll('[data-coping]').forEach((btn) => {
+    el.revealStep2.querySelectorAll('[data-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
         audio.playClick();
-        const k = btn.dataset.coping;
-        const idx = session.pickedCoping.indexOf(k);
-        if (idx !== -1) session.pickedCoping.splice(idx, 1);
-        else if (session.pickedCoping.length < 2) session.pickedCoping.push(k);
+        const k = btn.dataset.action;
+        const idx = session.pickedActions.indexOf(k);
+        if (idx !== -1) session.pickedActions.splice(idx, 1);
+        else if (session.pickedActions.length < 2) session.pickedActions.push(k);
         renderReveal();
       });
     });
 
-    $('#btn-confirm-coping')?.addEventListener('click', () => {
-      const ok = accuseCoping(st, session.pickedCoping);
+    $('#btn-confirm-answer')?.addEventListener('click', () => {
+      const ok = accuseActions(st, session.pickedActions);
       if (ok) {
         const bd = breakdown(st);
         session.results[session.activeCaseIdx] = {
@@ -804,7 +804,7 @@ function renderReveal() {
       } else {
         audio.playMiss();
         el.revealFeedback.className = 'feedback-line';
-        el.revealFeedback.textContent = c.wrongCoping;
+        el.revealFeedback.textContent = c.wrongAnswer;
         el.revealStep2.classList.add('shake-ui');
         updateHud();
       }
@@ -819,7 +819,7 @@ function renderSolved() {
   const stars = starsFor(bd.total);
   const culprit = c.suspects.find((s) => s.id === c.culprit);
 
-  el.solvedTitle.textContent = `Kasus ${c.no} Terungkap: ${c.account.handle} milik ${culprit.name}`;
+  el.solvedTitle.textContent = `Kasus ${c.no} Terpecahkan: ulah ${culprit.name}`;
   el.solvedStars.innerHTML = Array.from({ length: 3 }, (_, i) => {
     const lit = i < stars;
     return `<span class="star-pop" style="animation-delay:${i * 120}ms">${lit ? '★' : '☆'}</span>`;
@@ -840,11 +840,11 @@ function renderSolved() {
     })
     .join('');
 
-  el.solvedResearch.innerHTML = `
+  el.solvedFinding.innerHTML = `
     <div class="dossier-tag" style="color:#2f734c">Kartu Temuan Breakroom</div>
     <h3>${c.card.title}</h3>
     <p>${c.card.body}${c.card.stat ? ` <strong>(${c.card.stat})</strong>` : ''}</p>
-    <p class="research-tip">${c.card.tip}</p>
+    <p class="finding-tip">${c.card.tip}</p>
   `;
 
   el.btnSolvedNext.textContent = session.activeCaseIdx < CASES.length - 1 ? 'Lanjut ke Kasus Berikutnya' : 'Lihat Rekap Akhir';
@@ -860,8 +860,8 @@ function renderFinal() {
       <div style="color:#5c4e41; margin-top:3px">${r ? `${r.score}/150 · ${'★'.repeat(r.stars)}` : 'Belum selesai'}</div>
     </div>`;
   }).join('');
-  el.finalCopingTags.innerHTML = Object.values(COPING)
-    .map((label) => `<span class="coping-tag">${label}</span>`)
+  el.finalActionTags.innerHTML = CASES.flatMap((c) => c.answer.correct)
+    .map((key) => `<span class="action-tag">${ACTIONS[key]}</span>`)
     .join('');
   el.finalClosing.innerHTML = `
     <h3>${CLOSING.title}</h3>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Detektif Second Account | Breakroom</title>
+  <title>Detektif Breakroom | Breakroom</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='44' fill='%232E5E43'/%3E%3Cg transform='translate(18 28) scale(0.82)'%3E%3Cpolygon%20points='100,14%20178,58%20100,102%2022,58'%20fill='%23E9B44C'/%3E%3Cpolygon%20points='22,58%20100,102%20100,168%2022,124'%20fill='%232E5E43'/%3E%3Cpolygon%20points='178,58%20100,102%20100,168%20178,124'%20fill='%23C65D3B'/%3E%3Cpolygon%20points='100,102%20140,80%20140,124%20100,146'%20fill='%23F3E9D2'%20opacity='.92'/%3E%3Ccircle%20cx='62'%20cy='104'%20r='11'%20fill='%23F3E9D2'/%3E%3C/g%3E%3C/svg%3E" />
   <style>/*CSS*/</style>
 </head>
@@ -58,7 +58,7 @@
         </div>
         <div class="hud-cluster">
           <a id="btn-title-hub" class="hud-icon-btn" href="./index.html">Menu Utama</a>
-          <button id="btn-title-final" class="btn btn-brass btn-compact hidden">Rekap Riset</button>
+          <button id="btn-title-final" class="btn btn-brass btn-compact hidden">Rekap Kasus</button>
           <button id="btn-title-lb" class="hud-icon-btn" aria-expanded="false" aria-controls="title-lb-pop">Papan Skor</button>
           <div class="menu-wrap">
             <button id="btn-title-gear" class="hud-icon-btn" aria-expanded="false" aria-controls="title-gear-pop">Pengaturan</button>
@@ -66,15 +66,15 @@
               <button id="btn-title-mute" class="pop-item" role="menuitem">Suara: On</button>
               <button id="btn-title-quality" class="pop-item" role="menuitem">Grafik: Tinggi</button>
               <button id="btn-title-motion" class="pop-item" role="menuitem">Kurangi Gerakan: Mati</button>
-              <p class="pop-note">Panitia: Shift+R reset, Shift+U buka semua kasus</p>
+              <p class="pop-note">Shift+R reset, Shift+U buka semua kasus</p>
             </div>
           </div>
         </div>
       </div>
 
       <div class="title-left-hero">
-        <h1>Detektif Second Account</h1>
-        <p class="title-sub">Breakroom, ruang break digital. Bantu teman-temannya menemukan pemilik akun kedua misterius untuk menemani, bukan menghakimi.</p>
+        <h1>Detektif Breakroom</h1>
+        <p class="title-sub">Breakroom, ruang break digital. Tiga misteri ringan di ruang break kantor: baca petunjuknya, sambungkan buktinya, tebak siapa pelakunya.</p>
 
         <div id="case-grid" class="case-dossier-list"></div>
       </div>
@@ -93,7 +93,7 @@
     <section id="screen-intro" class="screen modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="intro-title">
       <div class="manila-modal intro-modal">
         <div class="intro-grid">
-          <div class="polaroid-post" id="intro-ig"></div>
+          <div class="polaroid-post" id="intro-clue"></div>
           <div class="intro-brief">
             <div class="dossier-tag" id="intro-meta"></div>
             <h2 id="intro-title"></h2>
@@ -219,8 +219,8 @@
       <div class="manila-modal reveal-card">
         <div class="panel-header">
           <div>
-            <div class="dossier-tag">Tahap 4 · Ungkap Pemilik Akun</div>
-            <h2 id="reveal-heading">Langkah 1 dari 2: Siapa pemilik akun kedua ini?</h2>
+            <div class="dossier-tag">Tahap 4 · Ungkap Pelaku</div>
+            <h2 id="reveal-heading">Langkah 1 dari 2: Siapa yang melakukannya?</h2>
           </div>
         </div>
         <div id="reveal-step1" class="reveal-step"></div>
@@ -241,7 +241,7 @@
 
         <div id="solved-dialogue" class="reveal-dialogue"></div>
 
-        <div class="research-card" id="solved-research"></div>
+        <div class="finding-card" id="solved-finding"></div>
 
         <div class="modal-actions">
           <a id="btn-solved-hub" class="btn btn-ink-ghost" href="./index.html">Main Game Lain</a>
@@ -255,22 +255,22 @@
     <section id="screen-final" class="screen modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Rekap Penyelidikan Akhir">
       <div class="manila-modal final-modal">
         <div class="dossier-tag">Rekap Penyelidikan · 3 Kasus Selesai</div>
-        <h2>Semua Akun Kedua Terungkap</h2>
+        <h2>Semua Misteri Ruang Break Terpecahkan</h2>
         <div class="final-score-banner">
           <div><span>Skor Total</span><strong id="final-score">0 / 450</strong></div>
           <div><span>Total Bintang</span><strong id="final-stars">0 / 9</strong></div>
         </div>
         <div id="final-cases" class="final-cases-row"></div>
-        <div class="final-coping-box">
-          <h3>Catatan Rehat dari Kasus Ini</h3>
-          <div id="final-coping-tags" class="coping-tags"></div>
+        <div class="final-action-box">
+          <h3>Yang Sebenarnya Terjadi</h3>
+          <div id="final-action-tags" class="action-tags"></div>
         </div>
         <div id="final-closing" class="closing-card"></div>
 
         <form id="lb-form" class="lb-form">
           <label for="lb-initials">Simpan ke Papan Skor (3 huruf inisial):</label>
           <div class="lb-input-row">
-            <input id="lb-initials" type="text" maxlength="3" placeholder="SI6" autocomplete="off" />
+            <input id="lb-initials" type="text" maxlength="3" placeholder="BRK" autocomplete="off" />
             <button type="submit" class="btn btn-brass">Simpan Skor</button>
           </div>
           <span id="lb-saved-msg" class="lb-saved"></span>

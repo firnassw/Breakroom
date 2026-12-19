@@ -1,7 +1,7 @@
 {
   "name": "breakroom",
   "version": "1.0.0",
-  "description": "Breakroom — ruang break digital berisi dua game kecil: Detektif Second Account & Kartu 24 Multiplayer",
+  "description": "Breakroom — ruang break digital berisi dua game kecil: Detektif Breakroom & Kartu 24 Multiplayer",
   "main": "server/index.ts",
   "scripts": {
     "build": "node build.mjs",

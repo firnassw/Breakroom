@@ -1,5 +1,5 @@
 // Visual-novel style illustrated character portraits (9 suspects x neutral/react + 3 clients),
-// drop-in raster hook (`PORTRAIT_IMAGES`), Polaroid post photos, and forensic Lab specimen visuals.
+// drop-in raster hook (`PORTRAIT_IMAGES`), Polaroid clue photos, and forensic Lab specimen visuals.
 
 // Drop-in hook: set e.g. PORTRAIT_IMAGES.rani = { neutral: 'data:image/jpeg;base64,...', react: '...' }
 export const PORTRAIT_IMAGES = {};
@@ -315,7 +315,7 @@ export function renderLabVisual(caseId, spec, activeLenses = []) {
   const showColor = activeLenses.includes('warna') || activeLenses.includes('tinta');
   const showSize = activeLenses.includes('ukuran') || activeLenses.includes('langkah') || activeLenses.includes('sobekan');
 
-  if (caseId === 'kos') {
+  if (caseId === 'pantry') {
     const isHeart = spec.bentuk === 'Hati';
     const isSilver = spec.warna === 'Perak';
     const scale = spec.ukuran === '2,5 cm' ? 1.25 : 0.92;
@@ -381,11 +381,11 @@ export function renderLabVisual(caseId, spec, activeLenses = []) {
   </svg>`;
 }
 
-export function renderPostPhoto(caseId) {
-  if (caseId === 'kos') {
-    return `<svg viewBox="0 0 280 150" class="post-photo-svg">
-      <defs><linearGradient id="pkos" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#141b2d"/><stop offset="100%" stop-color="#2a2119"/></linearGradient></defs>
-      <rect width="280" height="150" fill="url(#pkos)"/>
+export function renderCluePhoto(caseId) {
+  if (caseId === 'pantry') {
+    return `<svg viewBox="0 0 280 150" class="clue-photo-svg">
+      <defs><linearGradient id="ppantry" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#141b2d"/><stop offset="100%" stop-color="#2a2119"/></linearGradient></defs>
+      <rect width="280" height="150" fill="url(#ppantry)"/>
       <rect x="28" y="20" width="224" height="110" rx="6" fill="#ede3ce" stroke="#b9a98a" stroke-width="2"/>
       <line x1="140" y1="20" x2="140" y2="130" stroke="#c2b49a" stroke-width="2"/>
       <line x1="46" y1="46" x2="122" y2="46" stroke="#6f6556" stroke-width="3"/>
@@ -397,7 +397,7 @@ export function renderPostPhoto(caseId) {
     </svg>`;
   }
   if (caseId === 'taman') {
-    return `<svg viewBox="0 0 280 150" class="post-photo-svg">
+    return `<svg viewBox="0 0 280 150" class="clue-photo-svg">
       <defs><linearGradient id="ptam" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8bb1cb"/><stop offset="60%" stop-color="#e7bd82"/></linearGradient></defs>
       <rect width="280" height="150" fill="url(#ptam)"/>
       <rect y="78" width="280" height="72" fill="#4f7438"/>
@@ -408,7 +408,7 @@ export function renderPostPhoto(caseId) {
       <circle cx="152" cy="36" r="18" fill="#ffe19c" opacity="0.8"/>
     </svg>`;
   }
-  return `<svg viewBox="0 0 280 150" class="post-photo-svg">
+  return `<svg viewBox="0 0 280 150" class="clue-photo-svg">
     <rect width="280" height="150" fill="#231914"/>
     <ellipse cx="140" cy="76" rx="115" ry="64" fill="#553c29"/>
     <path d="M98 20 L92 40 L100 60 L90 82 L99 106 L94 128 L194 128 L194 20 Z" fill="#f2ead9" stroke="#cabda2" stroke-width="2"/>

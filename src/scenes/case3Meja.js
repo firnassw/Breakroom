@@ -1,4 +1,4 @@
-// Case 3: Meja Tulis Sekretariat Himpunan (Malam, 21.10) — Tabletop Diorama (Tenpai.gg vibe)
+// Case 3: Meja Komunal Ruang Break (Malam, 21.10) — Tabletop Diorama
 // Rich oiled mahogany desk + brass-cornered dark-emerald desk mat, full secretariat background
 // (bookshelves with colored ring binders, hanging corkboard with posters), 6 targets + 12 decoys.
 import * as THREE from 'three';
@@ -70,7 +70,7 @@ export function buildCase3(root, scene, api) {
   }
   root.add(blindWin);
 
-  // Secretariat Bookshelf mounted behind right side of desk with labeled Ring Binders, Archive Box, Brass Trophy, Pothos
+  // Pantry Bookshelf mounted behind right side of desk with labeled Ring Binders, Archive Box, Brass Trophy, Pothos
   const shelfWood = wood({ base: '#4a3120', dark: '#2c1b10', light: '#694731', planks: 4, seed: 61 });
   const shelfMat = toonMat({ map: tex(shelfWood) });
   const brassMat = new THREE.MeshStandardMaterial({ color: 0xd49c3d, roughness: 0.26, metalness: 0.82 });
@@ -286,13 +286,13 @@ export function buildCase3(root, scene, api) {
   jCover.castShadow = true;
   const jPageL = new THREE.Mesh(
     makeCurvedPageGeo(0.185, 0.25, 1),
-    toonMat({ map: tex(paper({ kind: 'dotted', color: '#e4d8bf', lines: ['Evaluasi:', '- Jangan panik', '- Atur ulang'], ink: '#26734d' })) })
+    toonMat({ map: tex(paper({ kind: 'dotted', color: '#e4d8bf', lines: ['Resep:', '- Pisang goreng', '- Kopi susu'], ink: '#26734d' })) })
   );
   jPageL.rotation.x = -Math.PI / 2;
   jPageL.position.set(-0.095, 0.012, 0);
   const jPageR = new THREE.Mesh(
     makeCurvedPageGeo(0.185, 0.25, 1),
-    toonMat({ map: tex(paper({ kind: 'dotted', color: '#dfd2b8', lines: ['Besok:', '1. Cek draf'], ink: '#39465c' })) })
+    toonMat({ map: tex(paper({ kind: 'dotted', color: '#dfd2b8', lines: ['Jumat:', '1. Camilan'], ink: '#39465c' })) })
   );
   jPageR.rotation.x = -Math.PI / 2;
   jPageR.position.set(0.095, 0.012, 0);
@@ -324,7 +324,7 @@ export function buildCase3(root, scene, api) {
 
   // === 12 DECOYS ===
   function addDecoyPaper(x, z, rot, kind, col) {
-    const pTex = tex(paper({ kind, color: col, lines: ['Draft laporan', 'catatan rapat...'], ink: '#3a4152' }));
+    const pTex = tex(paper({ kind, color: col, lines: ['Daftar belanja', 'catatan pantry...'], ink: '#3a4152' }));
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.004, 0.28), toonMat({ map: pTex }));
     m.position.set(x, 0.788, z);
     m.rotation.y = rot;
@@ -391,7 +391,7 @@ export function buildCase3(root, scene, api) {
       kind: 'dotted',
       color: '#eee6d2',
       ink: '#227349',
-      lines: ['3 hal yang', 'aku pelajari:', '1. Siapkan poin'],
+      lines: ['3 bahan', 'yang hilang:', '1. Gula aren'],
       torn: true,
       seed: 77,
       w: 384,
@@ -449,7 +449,7 @@ export function buildCase3(root, scene, api) {
     g.fillRect(0, 0, 320, 44);
     g.fillStyle = '#ffffff';
     g.font = 'bold 20px sans-serif';
-    g.fillText('SLIDE PRESENTASI', 20, 29);
+    g.fillText('MENU CAMILAN', 20, 29);
     g.fillStyle = '#555d6d';
     g.fillRect(24, 70, 210, 12);
     g.fillRect(24, 98, 175, 12);

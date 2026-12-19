@@ -1,4 +1,4 @@
-// Case 2: Taman Kampus (Pagi, 06.15) — Cozy Indonesian Campus Diorama (Nathan's School Days vibe)
+// Case 2: Taman Belakang Kantor (Pagi, 06.15) — Cozy Indonesian Office Garden Diorama
 // Pastel-earthy toon palette, curved cobblestone path, organic branching trees, terracotta campus facades,
 // parked vintage campus scooter, wooden signpost, flowering bushes, organic mud & puddle, 6 targets + 7 decoys.
 import * as THREE from 'three';
@@ -93,7 +93,7 @@ export function buildCase2(root, scene, api) {
   hillMesh.userData.noOutline = true;
   root.add(hillMesh);
 
-  // Authentic Indonesian Campus Buildings (Gedung Kuliah: stucco + white cornices + colonnade + double-tier limasan roof)
+  // Authentic Indonesian Office Buildings (stucco + white cornices + colonnade + double-tier limasan roof)
   const roofCanvas = tileRoof(53);
   const roofMat = toonMat({ map: tex(roofCanvas, { repeat: [2.2, 1] }), noRim: true });
   const facadeMat = toonMat({ color: 0xeadec6, noRim: true });
@@ -415,7 +415,7 @@ export function buildCase2(root, scene, api) {
   }
   root.add(bench);
 
-  // Wooden Campus Signpost ("TAMAN KAMPUS") on far left-front margin
+  // Wooden Garden Signpost ("TAMAN KANTOR") on far left-front margin
   const signGroup = new THREE.Group();
   signGroup.position.set(-2.22, 0, -0.1);
   signGroup.rotation.y = 0.35;
@@ -431,7 +431,7 @@ export function buildCase2(root, scene, api) {
     g.fillStyle = '#f5ecd8';
     g.font = 'bold 26px Georgia, serif';
     g.textAlign = 'center';
-    g.fillText('TAMAN KAMPUS', 128, 56);
+    g.fillText('TAMAN KANTOR', 128, 56);
   });
   const signBoard = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.24, 0.04, 2, 0.01), toonMat({ map: signTex }));
   signBoard.position.set(0, 0.96, 0.04);
@@ -735,8 +735,8 @@ export function buildCase2(root, scene, api) {
       kind: 'lined',
       color: '#e5dbc3',
       ink: '#1d3c6e',
-      title: 'RENCANA NILAI',
-      lines: ['1. Konsul dosen wali', '2. Bagi bab tiap hari'],
+      title: 'BELANJA PIKNIK',
+      lines: ['1. Roti & buah', '2. Kopi buat tim'],
       w: 384,
       h: 480,
       font: 'bold 26px "Segoe UI", sans-serif',

@@ -25,16 +25,16 @@
 
 ## Dua Permainan Utama
 
-| Detektif Second Account | Kartu 24 Multiplayer |
+| Detektif Breakroom | Kartu 24 Multiplayer |
 | :---: | :---: |
-| <img src="docs/images/detektif-tkp.png" alt="TKP 3D Kamar Kos Malam" width="420" /> | <img src="docs/images/game24-table.png" alt="Meja Kartu 24 3D" width="420" /> |
+| <img src="docs/images/detektif-tkp.png" alt="TKP 3D Ruang Break Malam" width="420" /> | <img src="docs/images/game24-table.png" alt="Meja Kartu 24 3D" width="420" /> |
 | **Game detektif 3D bergaya investigasi kasus** | **Adu cepat hitung 24 dengan buzzer HP real-time** |
 
-### 1. Detektif Second Account
-Pemain berperan sebagai detektif yang mengungkap pemilik *second account* misterius di balik **3 kasus berbeda**, masing-masing dengan tema rehatnya sendiri:
-- **Kasus 1 — Bintang Tengah Malam** *(Kamar Kos Malam)*: mengatur jadwal & mencari saran.
-- **Kasus 2 — Jejak Pagi** *(Taman Pagi)*: olahraga & mencari solusi aktif.
-- **Kasus 3 — Halaman Terselip** *(Meja Tulis)*: menulis jurnal & mengambil pelajaran.
+### 1. Detektif Breakroom
+Pemain berperan sebagai detektif yang memecahkan misteri ringan di ruang break kantor dalam **3 kasus berbeda**:
+- **Kasus 1 — Bintang di Pantry** *(Ruang Break Malam)*: catatan misterius di kulkas dan stiker bintang.
+- **Kasus 2 — Jejak di Taman Kantor** *(Taman Pagi)*: keranjang piknik dan jejak sepatu di tanah basah.
+- **Kasus 3 — Halaman yang Hilang** *(Meja Komunal)*: sobekan halaman buku resep camilan.
 
 Setiap kasus berjalan dalam **4 tahap berurutan** yang saling mengunci (*Penangkapan* baru terbuka setelah semua tahap selesai):
 1. **TKP 3D:** eksplorasi ruangan 3D interaktif (Three.js, pencahayaan real-time, bayangan, *raycasting*, dan paralaks kamera) untuk menemukan 6 barang bukti.
@@ -89,7 +89,7 @@ cd Coping-Corner
 npm run tunnel
 ```
 
-Buka **`http://localhost:3000`** di browser laptop. Untuk **Detektif Second Account**, Anda bahkan bisa langsung membuka [`dist/detektif-second-account.html`](dist/detektif-second-account.html) secara luring tanpa menyalakan server.
+Buka **`http://localhost:3000`** di browser laptop. Untuk **Detektif Breakroom**, Anda bahkan bisa langsung membuka [`dist/detektif-breakroom.html`](dist/detektif-breakroom.html) secara luring tanpa menyalakan server.
 
 ### Mode Lain & Pengembangan
 
@@ -119,7 +119,7 @@ npm test
 ```text
 Coping-Corner/
 ├── hub/src/          # Homepage 3D Breakroom (meja retro, klik CRT masuk menu)
-├── src/              # Sumber game Detektif Second Account (Three.js TKP, Lab, Interogasi)
+├── src/              # Sumber game Detektif Breakroom (Three.js TKP, Lab, Interogasi)
 ├── game24/src/       # Sumber Kartu 24 (host 3D, buzzer HP, solver, parser, QR encoder)
 ├── server/           # Server HTTP + WebSocket RFC 6455 + manager room & quick tunnel
 ├── dist/             # Bundle HTML produksi siap pakai (zero CDN)
@@ -144,4 +144,4 @@ Breakroom memakai palet hijau hutan, krem, dan terakota dengan tipografi Plus Ja
 
 ## Catatan
 
-Seluruh nama tokoh, akun, dan alur kejadian di dalam *Detektif Second Account* bersifat **fiktif**.
+Seluruh nama tokoh dan alur kejadian di dalam *Detektif Breakroom* bersifat **fiktif**.

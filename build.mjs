@@ -1,4 +1,4 @@
-// Bundles Hub, Detektif Second Account, Game Kartu 24 Host, and Phone Buzzer into dist/
+// Bundles Hub, Detektif Breakroom, Game Kartu 24 Host, and Phone Buzzer into dist/
 // Output: one self-contained HTML file per game (zero CDN, works offline).
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
@@ -61,7 +61,7 @@ await bundleHtml({
   entry: 'src/main.js',
   cssPath: 'src/style.css',
   htmlPath: 'src/index.html',
-  outPath: 'dist/detektif-second-account.html',
+  outPath: 'dist/detektif-breakroom.html',
 });
 
 await bundleHtml({
@@ -77,3 +77,14 @@ await bundleHtml({
   htmlPath: 'game24/src/buzz.html',
   outPath: 'dist/buzz.html',
 });
+
+// The detective game used to live at a different file name. Keep a tiny
+// redirect stub there so old links land on the current game.
+fs.writeFileSync(
+  'dist/detektif-second-account.html',
+  '<!doctype html><html lang="id"><head><meta charset="utf-8" />' +
+    '<title>Detektif Breakroom</title>' +
+    '<meta http-equiv="refresh" content="0; url=./detektif-breakroom.html" />' +
+    '</head><body><p><a href="./detektif-breakroom.html">Buka Detektif Breakroom</a></p></body></html>',
+);
+console.log('dist/detektif-second-account.html  redirect stub');

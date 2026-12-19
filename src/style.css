@@ -417,12 +417,12 @@ p { margin: 0 0 8px; line-height: 1.48; }
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
   transform: rotate(-1.5deg);
 }
-.ig-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.85rem; }
-.ig-handle { font-weight: 700; }
-.ig-time { color: #6b6359; font-size: 0.76rem; }
-.post-photo-svg { width: 100%; border-radius: 4px; display: block; margin-bottom: 8px; }
-.ig-caption { font-size: 0.92rem; margin-bottom: 4px; }
-.ig-second { font-size: 0.84rem; color: #6b6359; font-style: italic; margin: 0; }
+.clue-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.85rem; }
+.clue-label { font-weight: 700; }
+.clue-time { color: #6b6359; font-size: 0.76rem; }
+.clue-photo-svg { width: 100%; border-radius: 4px; display: block; margin-bottom: 8px; }
+.clue-caption { font-size: 0.92rem; margin-bottom: 4px; }
+.clue-second { font-size: 0.84rem; color: #6b6359; font-style: italic; margin: 0; }
 .client-slip {
   display: flex;
   gap: 12px;
@@ -815,8 +815,8 @@ p { margin: 0 0 8px; line-height: 1.48; }
 .reveal-card-btn .portrait-frame { max-width: 145px; margin: 0 auto; border-radius: 4px; overflow: hidden; }
 .reveal-card-btn .portrait-frame svg, .reveal-card-btn .portrait-frame img { width: 100%; height: auto; display: block; }
 
-.coping-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
-.coping-btn {
+.action-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
+.action-btn {
   min-height: 62px;
   justify-content: flex-start;
   text-align: left;
@@ -825,7 +825,7 @@ p { margin: 0 0 8px; line-height: 1.48; }
   border-color: #c2ad83;
   font-size: 0.98rem;
 }
-.coping-btn.picked { background: #fde9c4; border-color: var(--brass); color: #543309; }
+.action-btn.picked { background: #fde9c4; border-color: var(--brass); color: #543309; }
 
 .solved-top { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; margin-bottom: 14px; }
 .stars-row { display: flex; gap: 8px; font-size: 1.85rem; color: var(--brass); }
@@ -836,14 +836,14 @@ p { margin: 0 0 8px; line-height: 1.48; }
 .reveal-dialogue { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
 .rev-line { background: var(--paper); border: 1px solid #d1c09c; border-radius: 4px; padding: 9px 13px; }
 .rev-line strong { color: var(--crimson); margin-right: 6px; }
-.research-card {
+.finding-card {
   background: #fffdf6;
   color: var(--ink);
   border: 1.5px solid #8eb89d;
   border-radius: 4px;
   padding: 13px 15px;
 }
-.research-tip { font-weight: 700; color: var(--sage); margin: 4px 0 0; }
+.finding-tip { font-weight: 700; color: var(--sage); margin: 4px 0 0; }
 
 .final-score-banner { display: flex; gap: 14px; margin: 12px 0; }
 .final-score-banner > div { flex: 1; background: var(--paper); border: 1px solid #c6b289; border-radius: 4px; padding: 11px 14px; }
@@ -851,8 +851,8 @@ p { margin: 0 0 8px; line-height: 1.48; }
 .final-score-banner strong { font-family: "Consolas", monospace; font-size: 1.45rem; color: var(--crimson); }
 .final-cases-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
 .final-case-chip { background: var(--paper); border: 1px solid #c9b58d; border-radius: 4px; padding: 10px; font-size: 0.86rem; }
-.coping-tags { display: flex; flex-wrap: wrap; gap: 7px; margin: 6px 0 12px; }
-.coping-tag { background: #e3f0e5; border: 1px solid var(--sage); color: #1d4d30; padding: 5px 10px; border-radius: 4px; font-size: 0.84rem; font-weight: 600; }
+.action-tags { display: flex; flex-wrap: wrap; gap: 7px; margin: 6px 0 12px; }
+.action-tag { background: #e3f0e5; border: 1px solid var(--sage); color: #1d4d30; padding: 5px 10px; border-radius: 4px; font-size: 0.84rem; font-weight: 600; }
 .closing-card { background: var(--paper); border: 1.5px solid #d4b47a; border-radius: 4px; padding: 12px 15px; margin-bottom: 12px; }
 .lb-form { display: flex; flex-direction: column; gap: 7px; background: var(--paper); border: 1px solid #c6b289; border-radius: 4px; padding: 12px; }
 .lb-input-row { display: flex; gap: 10px; align-items: center; }

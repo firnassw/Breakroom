@@ -1,4 +1,4 @@
-// HTTP + WebSocket server for Breakroom hub, Detektif Second Account, and Game Kartu 24 multiplayer.
+// HTTP + WebSocket server for Breakroom hub, Detektif Breakroom, and Game Kartu 24 multiplayer.
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,6 +27,7 @@ const pageCache = new Map<string, PageCacheEntry>();
 const ROUTES: Record<string, string> = {
   '/': 'index.html',
   '/index.html': 'index.html',
+  '/detektif-breakroom.html': 'detektif-breakroom.html',
   '/detektif-second-account.html': 'detektif-second-account.html',
   '/game-24.html': 'game-24.html',
   '/buzz.html': 'buzz.html',

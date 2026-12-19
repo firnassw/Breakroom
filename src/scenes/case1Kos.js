@@ -1,5 +1,5 @@
-// Case 1: Ruang Belajar Bersama, Kos Melati (Malam, 23.40) — Cozy Illustrated Diorama
-// Stepped toon shading + baked corner AO + dorm bed corner + Nusantara batik rug + student backpack + posters.
+// Case 1: Ruang Break Kantor / Pantry (Malam, 20.40) — Cozy Illustrated Diorama
+// Stepped toon shading + baked corner AO + sofa corner + Nusantara batik rug + backpack + posters.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { wood, fabric, plaster, paper, cork, posterArt, batikRug, bakeRoomAO, draw, tex, bumpTex, star, softDot, laptopScreenTex, keyboardTex, bookSpineTex } from '../textures.js';
@@ -210,7 +210,7 @@ export function buildCase1(root, scene, api) {
   rug.receiveShadow = true;
   root.add(rug);
 
-  // --- Lived-In Kos Props: Dorm Bed Corner (right-back/side), Slippers, Backpack, Wall Posters ---
+  // --- Lived-In Breakroom Props: Sofa Corner (right-back/side), Slippers, Backpack, Wall Posters ---
   const bedGroup = new THREE.Group();
   bedGroup.position.set(2.38, 0, -0.78);
   const bedFrame = new THREE.Mesh(new RoundedBoxGeometry(1.35, 0.36, 1.9, 2, 0.02), trimMat);
@@ -399,7 +399,7 @@ export function buildCase1(root, scene, api) {
   spiralBook.position.set(-0.74, 0.824, -0.04);
   spiralBook.rotation.y = 0.18;
   const sbCover = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.012, 0.2, 2, 0.004), toonMat({ color: 0x456b5e }));
-  const sbPage = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.175), toonMat({ map: tex(paper({ kind: 'lined', color: '#f2ead6', lines: ['Bab 3: Metopen', '- Kuesioner OK'], ink: '#32415c' })) }));
+  const sbPage = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.175), toonMat({ map: tex(paper({ kind: 'lined', color: '#f2ead6', lines: ['Belanja:', '- Kue & buah'], ink: '#32415c' })) }));
   sbPage.rotation.x = -Math.PI / 2;
   sbPage.position.y = 0.007;
   spiralBook.add(sbCover, sbPage);
@@ -483,7 +483,7 @@ export function buildCase1(root, scene, api) {
     shelfGroup.add(plank);
   }
   const bookSpecs = [
-    ['AKUNTANSI', '#b3433b', '#f2cf7a'],
+    ['RESEP', '#b3433b', '#f2cf7a'],
     ['STATISTIKA', '#3e6f8c', '#e8d49c'],
     ['SISTEM', '#d19434', '#2c3d55'],
     ['METOPEN', '#418259', '#f2cf7a'],
@@ -603,8 +603,8 @@ export function buildCase1(root, scene, api) {
       kind: 'grid',
       color: '#ebe2cc',
       ink: '#a8332f',
-      title: 'DEADLINE UTS',
-      lines: ['Sen: Makalah SI', 'Rab: Kuis Stats', 'Jum: Laporan!'],
+      title: 'PIKET PANTRY',
+      lines: ['Sen: Rani', 'Rab: Dinda', 'Jum: Maya'],
       w: 512,
       h: 512,
       font: 'bold 34px "Segoe UI", sans-serif',
@@ -660,7 +660,7 @@ export function buildCase1(root, scene, api) {
     g.font = 'bold 30px "Segoe UI", sans-serif';
     g.fillText('Tanya', 26, 98);
     g.fillText('Kak Tio', 26, 144);
-    g.fillText('soal stats!', 26, 190);
+    g.fillText('soal kue!', 26, 190);
   });
   const noteMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.015), toonMat({ map: noteTex }));
   const pin = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 10), toonMat({ color: 0xc24942 }));

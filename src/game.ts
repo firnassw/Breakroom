@@ -1,6 +1,6 @@
 // Pure game rules: stage gating and scoring. No DOM, no three.js, so it can be tested in Node.
 import { CASES, DIFFICULTY } from './data.ts';
-import type { CaseData, CopingKey, Difficulty } from './data.ts';
+import type { CaseData, ActionKey, Difficulty } from './data.ts';
 
 export type CaseStage =
   | 'intro'
@@ -27,9 +27,9 @@ export interface CaseState {
   lensesUsed: string[];
   asked: Record<string, number[]>;
   suspectWrong: number;
-  copingWrong: number;
+  answerWrong: number;
   suspectDone: boolean;
-  copingDone: boolean;
+  answerDone: boolean;
   notes: string[];
 }
 
@@ -81,9 +81,9 @@ export function newCaseState(caseIdx: number): CaseState {
     lensesUsed: [],
     asked: Object.fromEntries(c.suspects.map((s): [string, number[]] => [s.id, []])),
     suspectWrong: 0,
-    copingWrong: 0,
+    answerWrong: 0,
     suspectDone: false,
-    copingDone: false,
+    answerDone: false,
     notes: [c.startNote],
   };
 }
@@ -190,17 +190,17 @@ export function accuseSuspect(st: CaseState, suspectId: string): boolean | null 
   return ok;
 }
 
-export function accuseCoping(st: CaseState, picks: readonly CopingKey[]): boolean {
-  const want = caseOf(st.caseIdx).coping.correct;
+export function accuseActions(st: CaseState, picks: readonly ActionKey[]): boolean {
+  const want = caseOf(st.caseIdx).answer.correct;
   const ok = picks.length === want.length && want.every((w) => picks.includes(w));
-  if (ok) st.copingDone = true;
-  else st.copingWrong += 1;
+  if (ok) st.answerDone = true;
+  else st.answerWrong += 1;
   return ok;
 }
 
 export function accuseScore(st: CaseState): number {
   const s = st.suspectDone ? Math.max(0, 20 - 10 * st.suspectWrong) : 0;
-  const c = st.copingDone ? Math.max(0, 10 - 5 * st.copingWrong) : 0;
+  const c = st.answerDone ? Math.max(0, 10 - 5 * st.answerWrong) : 0;
   return s + c;
 }
 

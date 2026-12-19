@@ -508,7 +508,7 @@ export function laptopScreenTex() {
     g.fillRect(0, 0, w, 26);
     g.fillStyle = '#e8c47a';
     g.font = 'bold 13px "Segoe UI", sans-serif';
-    g.fillText('Tugas_Makalah_SI.docx', 14, 18);
+    g.fillText('daftar_belanja.txt', 14, 18);
     g.fillStyle = '#8cb4ff';
     g.fillText('23:40', w - 48, 18);
 
@@ -534,7 +534,7 @@ export function laptopScreenTex() {
     g.fillRect(338, 38, 156, 28);
     g.fillStyle = '#fff';
     g.font = 'bold 14px "Segoe UI", sans-serif';
-    g.fillText('DEADLINE UTS', 360, 57);
+    g.fillText('PIKET PANTRY', 360, 57);
     g.fillStyle = '#cfd9ec';
     for (let cy = 84; cy <= 144; cy += 22) {
       for (let cx = 354; cx <= 466; cx += 24) {
@@ -553,7 +553,7 @@ export function laptopScreenTex() {
     g.fill();
     g.fillStyle = '#eef4ff';
     g.font = '12px "Segoe UI", sans-serif';
-    g.fillText('Kak Tio: Semangat!', 370, 210);
+    g.fillText('Tio: Kue aman!', 370, 210);
     g.fillStyle = '#9cb4db';
     g.fillRect(352, 224, 118, 6);
 
@@ -616,8 +616,8 @@ export function bookSpineTex(title = 'ARSIP', bgHex = '#35587d', accentHex = '#e
 export function campusFlyer(seed = 0) {
   const configs = [
     { bg: '#f6efe0', head: '#2b5f44', acc: '#e3a544', title: 'SEMINAR', sub: 'BREAKROOM' },
-    { bg: '#eef3f8', head: '#2d4e78', acc: '#d45a4a', title: 'OPEN REC', sub: 'UKM KAMPUS' },
-    { bg: '#fbf3e4', head: '#993d35', acc: '#e5b85c', title: 'DISKUSI', sub: 'TIPS KULIAH' },
+    { bg: '#eef3f8', head: '#2d4e78', acc: '#d45a4a', title: 'PIKNIK', sub: 'PAGI INI' },
+    { bg: '#fbf3e4', head: '#993d35', acc: '#e5b85c', title: 'MENU', sub: 'CAMILAN JUMAT' },
   ];
   const cfg = configs[seed % configs.length];
   return canvas(256, 320, (g, w, h) => {
