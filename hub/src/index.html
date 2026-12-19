@@ -23,147 +23,44 @@
     <p class="drag-hint">Geser buat lihat sekeliling &middot; klik layarnya buat masuk</p>
   </div>
 
-  <!-- Retro OS -->
+  <!-- Menu game -->
   <div id="os" aria-hidden="true">
     <header id="menubar">
-      <button class="menu-btn" id="menu-file" type="button" aria-haspopup="true" aria-expanded="false">Berkas</button>
-      <span class="sep">|</span>
-      <button class="menu-btn" id="menu-view" type="button" aria-haspopup="true" aria-expanded="false">Tampilan</button>
-      <span class="sep">|</span>
-      <button class="menu-btn" id="menu-theme" type="button">Tema <kbd>T</kbd></button>
       <div class="spacer"></div>
+      <button class="top-btn" id="menu-theme" type="button">Tema <kbd>T</kbd></button>
+      <button class="top-btn" id="btn-night-menu" type="button" aria-pressed="false">Malam <kbd>N</kbd></button>
       <div class="vol-wrap">
-        <button class="speaker" type="button" data-mute aria-label="Bisukan atau bunyikan"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9H3z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="mute-x" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="display:none"/></svg></button>
+        <button class="speaker" type="button" data-mute aria-label="Bisukan atau bunyikan"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9H3z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="mute-x" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="display:none"/></svg></button>
         <input class="vol" type="range" min="0" max="100" value="70" aria-label="Volume suara">
       </div>
-      <button class="pill-btn" id="btn-restart" type="button">Muat Ulang <kbd>R</kbd></button>
-      <button class="pill-btn" id="btn-sleep" type="button">Keluar Layar <kbd>Z</kbd></button>
-      <div class="dropdown" id="dd-file" role="menu">
-        <button type="button" data-act="restart">Muat Ulang <kbd>R</kbd></button>
-        <button type="button" data-act="sleep">Keluar Layar <kbd>Z</kbd></button>
-        <button type="button" data-act="about">Tentang Breakroom</button>
-      </div>
-      <div class="dropdown" id="dd-view" role="menu">
-        <button type="button" data-act="theme">Tema Berikutnya <kbd>T</kbd></button>
-        <button type="button" data-act="night">Siang / Malam <kbd>N</kbd></button>
-      </div>
+      <button class="top-btn" id="btn-sleep" type="button">Keluar <kbd>Z</kbd></button>
     </header>
 
-    <main id="desktop">
-      <div class="win-grid">
-        <div class="col">
-          <section class="window" id="win-main" aria-label="Breakroom">
-            <div class="titlebar"><span class="closebox"></span><span class="stripes"></span><span class="t" style="flex:none">breakroom.txt</span><span class="stripes"></span></div>
-            <div class="hero-strip">
-              <span class="hero-logo"><svg class="logo-mark" viewBox="0 0 200 180" aria-hidden="true"><polygon points="100,14 178,58 100,102 22,58" fill="#E9B44C"/><polygon points="22,58 100,102 100,168 22,124" fill="#2E5E43"/><polygon points="178,58 100,102 100,168 178,124" fill="#C65D3B"/><polygon points="100,102 140,80 140,124 100,146" fill="#F3E9D2" opacity=".92"/><circle cx="62" cy="104" r="11" fill="#F3E9D2"/></svg><span>BREAK<em>ROOM</em></span></span>
-              <span class="hero-chip">break dulu</span>
-              <span class="hero-icons" aria-hidden="true">
-                <span class="hero-chip alt">pelan-pelan</span>
-              </span>
-            </div>
-            <div class="win-body">
-              <span class="badge">BREAK SEBENTAR &middot; MAIN SEBENTAR</span>
-              <h1>Ruang break buat kepala yang lagi penuh.</h1>
-              <p class="sub">Dua game kecil, satu jeda yang beneran.</p>
-              <p class="lede">Breakroom adalah ruang break digital berisi dua game kecil buat jeda di tengah hari yang penuh. Pecahkan misteri ruang break sendirian, atau adu cepat bikin angka 24 bareng teman. Nggak perlu install, nggak perlu daftar.</p>
-            </div>
-            <span class="resize-handle"></span>
-          </section>
+    <main id="menu">
+      <div class="brand">
+        <svg class="logo-mark" viewBox="0 0 200 180" aria-hidden="true"><polygon points="100,14 178,58 100,102 22,58" fill="#E9B44C"/><polygon points="22,58 100,102 100,168 22,124" fill="#2E5E43"/><polygon points="178,58 100,102 100,168 178,124" fill="#C65D3B"/><polygon points="100,102 140,80 140,124 100,146" fill="#F3E9D2" opacity=".92"/><circle cx="62" cy="104" r="11" fill="#F3E9D2"/></svg>
+        <h1>Breakroom</h1>
+        <p>Break sebentar, main sebentar.</p>
+      </div>
 
-          <section class="window" id="win-catatan" aria-label="Catatan rehat">
-            <div class="titlebar"><span class="t">catatan-rehat.md</span></div>
-            <div class="next-body">
-              <h2>Sebelum main, tarik napas dulu.</h2>
-              <p>Nggak ada skor yang harus dikejar di halaman ini. Pilih game yang paling cocok sama energimu sekarang &mdash; yang mikir pelan sendirian, atau yang rame-rame pakai HP masing-masing. <a href="#" id="about-link">Kenalan dulu sama Breakroom</a> juga boleh.</p>
-              <div class="sticky-list" aria-hidden="true">
-                <span>minum air ya</span><span>istirahat itu produktif</span><span>nggak harus selalu online</span>
-              </div>
-              <button class="pill-btn about-btn" id="btn-about" type="button">Tentang Breakroom</button>
-            </div>
-            <span class="resize-handle"></span>
-          </section>
-        </div>
+      <div class="game-grid">
+        <a class="game-card" href="./detektif-breakroom.html" target="_blank" rel="noopener">
+          <span class="game-icon detective" aria-hidden="true">?</span>
+          <span class="game-mode">Main sendiri</span>
+          <span class="game-name">Detektif Breakroom</span>
+          <span class="game-desc">Pecahkan tiga misteri ringan di ruang break.</span>
+          <span class="play-btn">Main <span aria-hidden="true">&rarr;</span></span>
+        </a>
 
-        <div class="col">
-          <section class="window" id="win-detektif" aria-label="Detektif Breakroom">
-            <div class="titlebar"><span class="t">detektif-breakroom.exe</span></div>
-            <div class="inbox-body">
-              <div class="game-head">
-                <span class="game-mark q" aria-hidden="true">?</span>
-                <div>
-                  <div class="game-tag">SOLO &middot; MISTERI</div>
-                  <div class="game-title">Detektif Breakroom</div>
-                </div>
-              </div>
-              <p style="margin-top:16px">Ada catatan misterius di ruang break. Tugasmu membaca petunjuk, menyambungkan bukti, dan menebak siapa pelakunya &mdash; tanpa asal tuduh.</p>
-              <div class="earn-head"><span>Isi gamenya</span><span>Detail</span></div>
-              <div class="earn-row">
-                <div><div class="what">3 kasus</div><div class="small">masing-masing dengan tersangka berbeda</div></div>
-                <div class="amt"><b>4</b><span>tahap per kasus</span></div>
-              </div>
-              <div class="earn-row">
-                <div><div class="what">Main sendiri</div><div class="small">santai, nggak pakai timer yang menekan</div></div>
-                <div class="amt"><b>1</b><span>pemain</span></div>
-              </div>
-              <a class="play-btn" href="./detektif-breakroom.html" target="_blank" rel="noopener">Main Detektif <span aria-hidden="true">&rarr;</span></a>
-            </div>
-            <span class="resize-handle"></span>
-          </section>
-
-          <section class="window" id="win-kartu" aria-label="Kartu 24">
-            <div class="titlebar"><span class="t">kartu-24.exe</span></div>
-            <div class="new-body">
-              <div class="game-head">
-                <span class="game-mark n" aria-hidden="true">24</span>
-                <div>
-                  <div class="game-tag">MULTIPLAYER &middot; BUZZER HP</div>
-                  <div class="game-title">Kartu 24</div>
-                </div>
-              </div>
-              <p style="margin-top:16px">Empat kartu angka 1&ndash;10, operasi + &minus; &times; &divide;, targetnya tepat 24. Yang nemu caranya pencet buzzer di HP &mdash; lalu jelaskan hitungannya di depan semua orang.</p>
-              <p style="margin-top:12px">Sampai 12 pemain dalam satu room. Hati-hati: pencet terakhir bisa menunjuk satu orang buat menjelaskan, dan yang gagal menjelaskan yang kalah.</p>
-              <a class="play-btn" href="./game-24.html" target="_blank" rel="noopener">Main Kartu 24 <span aria-hidden="true">&rarr;</span></a>
-            </div>
-            <span class="resize-handle"></span>
-          </section>
-        </div>
+        <a class="game-card" href="./game-24.html" target="_blank" rel="noopener">
+          <span class="game-icon kartu" aria-hidden="true">24</span>
+          <span class="game-mode">Bareng teman</span>
+          <span class="game-name">Kartu 24</span>
+          <span class="game-desc">Susun empat kartu jadi angka 24, adu cepat pakai HP.</span>
+          <span class="play-btn">Main <span aria-hidden="true">&rarr;</span></span>
+        </a>
       </div>
     </main>
-
-    <nav id="dock" aria-label="Ikon desktop">
-      <button class="dock-item" type="button" data-dock="win-main">
-        <svg viewBox="0 0 48 36" fill="#fbf6ea" stroke="currentColor" stroke-width="2.5"><path d="M6 20 24 5l18 15"/><path d="M12 17v15h24V17"/><path d="M20 32v-9h8v9" fill="none"/></svg>
-        <span>Beranda</span>
-      </button>
-      <button class="dock-item" type="button" data-dock="win-detektif">
-        <svg viewBox="0 0 48 36" fill="#fbf6ea" stroke="currentColor" stroke-width="2.5"><circle cx="20" cy="16" r="11"/><path d="M28 24l11 9" fill="none"/><path d="M20 10v7M20 21v.5" fill="none" stroke-linecap="round"/></svg>
-        <span>Detektif</span>
-      </button>
-      <button class="dock-item" type="button" data-dock="win-kartu">
-        <svg viewBox="0 0 48 36" fill="#fbf6ea" stroke="currentColor" stroke-width="2.5"><rect x="7" y="5" width="20" height="27" rx="3" transform="rotate(-7 17 18)"/><rect x="23" y="5" width="20" height="27" rx="3" transform="rotate(7 33 18)"/></svg>
-        <span>Kartu 24</span>
-      </button>
-      <button class="dock-item" type="button" id="dock-about">
-        <svg viewBox="0 0 48 36" fill="#fbf6ea" stroke="currentColor" stroke-width="2.5"><path d="M14 2h16l8 8v24H14z"/><path d="M30 2v8h8M19 17h14M19 23h14M19 29h9" fill="none"/></svg>
-        <span>Tentang</span>
-      </button>
-    </nav>
-
-    <div class="popup-wrap" id="popup-wrap">
-      <section class="window popup" role="dialog" aria-modal="true" aria-labelledby="popup-title">
-        <div class="titlebar"><button class="closebox" id="popup-close" type="button" aria-label="Tutup jendela" style="cursor:pointer"></button><span class="t" id="popup-title">Tentang Breakroom</span><span style="width:17px"></span></div>
-        <div class="win-body" id="popup-body"></div>
-        <span class="resize-handle"></span>
-      </section>
-    </div>
-
-    <div id="boot" aria-hidden="true">
-      <div>
-        <div class="boot-logo"><svg class="logo-mark" viewBox="0 0 200 180" aria-hidden="true"><polygon points="100,14 178,58 100,102 22,58" fill="#E9B44C"/><polygon points="22,58 100,102 100,168 22,124" fill="#2E5E43"/><polygon points="178,58 100,102 100,168 178,124" fill="#C65D3B"/><polygon points="100,102 140,80 140,124 100,146" fill="#F3E9D2" opacity=".92"/><circle cx="62" cy="104" r="11" fill="#F3E9D2"/></svg><span>BREAK<em>ROOM</em></span></div>
-        <div class="boot-sub">BREAK SEBENTAR, MAIN SEBENTAR</div>
-        <div class="boot-bar"><div class="boot-fill"></div></div>
-      </div>
-    </div>
   </div>
 
   <!-- Desk control bar -->
