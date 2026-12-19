@@ -1,107 +1,185 @@
 <!doctype html>
 <html lang="id">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#15100c" />
-  <title>Coping Corner | MSPD Kelompok 6 SI-C</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'><rect width='256' height='256' rx='56' fill='%2313412B'/><g transform='translate(40.96 40.96) scale(0.68)'><path fill='%23FBF6EA' d='M220 16H40A24 24 0 0 0 16 40V216A24 24 0 0 0 40 240H220A20 20 0 0 0 220 200H64A8 8 0 0 1 56 192V64A8 8 0 0 1 64 56H220A20 20 0 0 0 220 16Z'/><path fill='%23D5AB48' d='M177.94 94.06A48 48 0 1 0 177.94 161.94A16 16 0 0 0 155.31 139.31A16 16 0 1 1 155.31 116.69A16 16 0 0 0 177.94 94.06Z'/></g></svg>" />
-  <style>/*CSS*/</style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2313412B'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='%23FBF6EA' font-family='sans-serif' font-weight='bold'%3EC%3C/text%3E%3C/svg%3E" />
+<title>Coping Corner — Sudut Rehat &amp; Game Mahasiswa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>/*CSS*/</style>
 </head>
 <body>
-  <div class="wood-spotlight" aria-hidden="true"></div>
-  <main class="hub">
-    <header class="hub-head">
-      <div class="hub-brand">
-        <svg class="hub-logo" viewBox="0 0 256 256" width="64" height="64" aria-hidden="true">
-          <rect width="256" height="256" rx="52" fill="#13412B"/>
-          <g transform="translate(38.4 38.4) scale(0.7)">
-            <path fill="#FBF6EA" d="M 214 20 H 48 A 24 24 0 0 0 24 44 V 212 A 24 24 0 0 0 48 236 H 214 A 18 18 0 0 0 214 200 H 70 A 10 10 0 0 1 60 190 V 66 A 10 10 0 0 1 70 56 H 214 A 18 18 0 0 0 214 20 Z"/>
-            <path fill="#D5AB48" d="M 173.94 94.06 A 48 48 0 1 0 173.94 161.94 A 15 15 0 0 0 152.73 140.73 A 18 18 0 1 1 152.73 115.27 A 15 15 0 0 0 173.94 94.06 Z"/>
-          </g>
-        </svg>
-        <div class="hub-brand-copy">
-          <p class="hub-org">Pameran Riset MSPD, Kelompok 6 SI-C</p>
-          <h1>Coping Corner</h1>
-        </div>
+<div id="stage">
+
+  <!-- 3D Desk -->
+  <div id="scene" aria-hidden="false">
+    <div id="scene3d"></div>
+    <div class="vignette"></div>
+    <div id="gl-error" role="alert"></div>
+    <p class="drag-hint">Geser buat lihat sekeliling &middot; klik layarnya buat masuk</p>
+  </div>
+
+  <!-- Retro OS -->
+  <div id="os" aria-hidden="true">
+    <header id="menubar">
+      <button class="menu-btn" id="menu-file" type="button" aria-haspopup="true" aria-expanded="false">Berkas</button>
+      <span class="sep">|</span>
+      <button class="menu-btn" id="menu-view" type="button" aria-haspopup="true" aria-expanded="false">Tampilan</button>
+      <span class="sep">|</span>
+      <button class="menu-btn" id="menu-theme" type="button">Tema <kbd>T</kbd></button>
+      <div class="spacer"></div>
+      <div class="vol-wrap">
+        <button class="speaker" type="button" data-mute aria-label="Bisukan atau bunyikan"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9H3z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="mute-x" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="display:none"/></svg></button>
+        <input class="vol" type="range" min="0" max="100" value="70" aria-label="Volume suara">
       </div>
-      <p class="hub-sub">Pilih permainan di meja ini untuk langsung mulai.</p>
+      <button class="pill-btn" id="btn-restart" type="button">Muat Ulang <kbd>R</kbd></button>
+      <button class="pill-btn" id="btn-sleep" type="button">Keluar Layar <kbd>Z</kbd></button>
+      <div class="dropdown" id="dd-file" role="menu">
+        <button type="button" data-act="restart">Muat Ulang <kbd>R</kbd></button>
+        <button type="button" data-act="sleep">Keluar Layar <kbd>Z</kbd></button>
+        <button type="button" data-act="about">Tentang Coping Corner</button>
+      </div>
+      <div class="dropdown" id="dd-view" role="menu">
+        <button type="button" data-act="theme">Tema Berikutnya <kbd>T</kbd></button>
+        <button type="button" data-act="night">Siang / Malam <kbd>N</kbd></button>
+      </div>
     </header>
 
-    <section class="shelf" aria-label="Pilihan permainan">
-      <!-- Prop 1: Manila Case Folder + Real 3D TKP Polaroid -->
-      <article class="game-card card-detective">
-        <span class="folder-tab">Berkas 01-03</span>
-        <div class="folder-crease" aria-hidden="true"></div>
+    <main id="desktop">
+      <div class="win-grid">
+        <div class="col">
+          <section class="window" id="win-main" aria-label="Coping Corner">
+            <div class="titlebar"><span class="closebox"></span><span class="stripes"></span><span class="t" style="flex:none">coping-corner.txt</span><span class="stripes"></span></div>
+            <div class="hero-strip">
+              <span class="hero-logo">coping <em>corner</em></span>
+              <span class="hero-chip">rehat dulu</span>
+              <span class="drift-note" aria-hidden="true">napas</span>
+              <span class="hero-icons" aria-hidden="true">
+                <span class="hero-chip alt">pelan-pelan</span>
+              </span>
+            </div>
+            <div class="win-body">
+              <span class="badge">KELOMPOK 6 &middot; MSPD SI-C</span>
+              <h1>Sudut rehat buat kepala yang lagi penuh.</h1>
+              <p class="sub">Dua game kecil, satu jeda yang beneran.</p>
+              <p class="lede">Coping Corner lahir dari riset kami soal second account, stres akademik, dan cara mahasiswa Sistem Informasi UPN &ldquo;Veteran&rdquo; Yogyakarta menenangkan diri. Di sini rehatnya dibuat main: bongkar misteri akun kedua, atau adu cepat bikin angka 24 bareng teman.</p>
+            </div>
+            <span class="resize-handle"></span>
+          </section>
 
-        <figure class="polaroid-stage">
-          <svg class="brass-clip" viewBox="0 0 36 68" fill="none" aria-hidden="true">
-            <path d="M12 58V18a8 8 0 1 1 16 0v30a5 5 0 1 1-10 0V20a2 2 0 1 1 4 0v22" stroke="#d4aa48" stroke-width="3.2" stroke-linecap="round"/>
-            <path d="M12 58V18a8 8 0 1 1 16 0v30a5 5 0 1 1-10 0V20a2 2 0 1 1 4 0v22" stroke="#f7df94" stroke-width="1" stroke-linecap="round" stroke-opacity="0.7"/>
-          </svg>
-          <div class="polaroid-frame">
-            <img src="/*TKP_PHOTO*/" width="640" height="340" fetchpriority="high" alt="Cuplikan ruangan 3D TKP Detektif Second Account" />
-            <figcaption class="polaroid-cap">3 TKP 3D: Kamar Kos, Taman Kampus, Meja Tulis</figcaption>
-          </div>
-        </figure>
-
-        <div class="prop-copy">
-          <h2>Detektif Second Account</h2>
-          <p class="card-desc">Ungkap pemilik akun kedua lewat TKP 3D dan interogasi.</p>
-          <div class="tag-row">
-            <span class="tag-chip">5-8 menit</span>
-            <span class="tag-chip">1 pemain</span>
-          </div>
-          <a id="play-detektif" class="play-btn" href="./detektif-second-account.html">Main Detektif</a>
+          <section class="window" id="win-catatan" aria-label="Catatan rehat">
+            <div class="titlebar"><span class="t">catatan-rehat.md</span></div>
+            <div class="next-body">
+              <h2>Sebelum main, tarik napas dulu.</h2>
+              <p>Nggak ada skor yang harus dikejar di halaman ini. Pilih game yang paling cocok sama energimu sekarang &mdash; yang mikir pelan sendirian, atau yang rame-rame pakai HP masing-masing. <a href="#" id="about-link">Kenalan dulu sama Coping Corner</a> juga boleh.</p>
+              <div class="sticky-list" aria-hidden="true">
+                <span>minum air ya</span><span>istirahat itu produktif</span><span>nggak harus selalu online</span>
+              </div>
+              <button class="pill-btn about-btn" id="btn-about" type="button">Tentang Coping Corner</button>
+            </div>
+            <span class="resize-handle"></span>
+          </section>
         </div>
-      </article>
 
-      <!-- Prop 2: Emerald Felt Table with Fanned Cards + Red Buzzer -->
-      <article class="game-card card-twentyfour">
-        <div class="felt-surface">
-          <div class="table-stage" aria-hidden="true">
-            <div class="card-fan">
-              <span class="mini-card c1">
-                <i class="pip-top">6<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9 6.5 4 10 4 14.2a4.3 4.3 0 0 0 7 3.3c-.3 1.8-1 3.3-2.2 4.5h6.4c-1.2-1.2-1.9-2.7-2.2-4.5a4.3 4.3 0 0 0 7-3.3C20 10 15 6.5 12 2z"/></svg></i>
-                <b>6</b>
-              </span>
-              <span class="mini-card red c2">
-                <i class="pip-top">8<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></i>
-                <b>8</b>
-              </span>
-              <span class="mini-card c3">
-                <i class="pip-top">8<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5a4.2 4.2 0 0 0-3.3 6.8A4.2 4.2 0 1 0 9.8 17c.5 1.8 0 3.5-1.2 4.8h6.8c-1.2-1.3-1.7-3-1.2-4.8a4.2 4.2 0 1 0 1.1-7.7A4.2 4.2 0 0 0 12 2.5z"/></svg></i>
-                <b>8</b>
-              </span>
-              <span class="mini-card red c4">
-                <i class="pip-top">4<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4.5 12 12 22l7.5-10L12 2z"/></svg></i>
-                <b>4</b>
-              </span>
+        <div class="col">
+          <section class="window" id="win-detektif" aria-label="Detektif Second Account">
+            <div class="titlebar"><span class="t">detektif-second-account.exe</span></div>
+            <div class="inbox-body">
+              <div class="game-head">
+                <span class="game-mark q" aria-hidden="true">?</span>
+                <div>
+                  <div class="game-tag">SOLO &middot; MISTERI</div>
+                  <div class="game-title">Detektif Second Account</div>
+                </div>
+              </div>
+              <p style="margin-top:16px">Ada akun kedua yang mencurigakan. Tugasmu membaca petunjuk, menyambungkan bukti, dan menebak siapa di baliknya &mdash; tanpa asal tuduh.</p>
+              <div class="earn-head"><span>Isi gamenya</span><span>Detail</span></div>
+              <div class="earn-row">
+                <div><div class="what">3 kasus</div><div class="small">masing-masing dengan tersangka berbeda</div></div>
+                <div class="amt"><b>4</b><span>tahap per kasus</span></div>
+              </div>
+              <div class="earn-row">
+                <div><div class="what">Main sendiri</div><div class="small">santai, nggak pakai timer yang menekan</div></div>
+                <div class="amt"><b>1</b><span>pemain</span></div>
+              </div>
+              <a class="play-btn" href="./detektif-second-account.html" target="_blank" rel="noopener">Main Detektif <span aria-hidden="true">&rarr;</span></a>
             </div>
+            <span class="resize-handle"></span>
+          </section>
 
-            <div class="hub-buzzer">
-              <div class="buzzer-base"></div>
-              <div class="buzzer-dome"></div>
+          <section class="window" id="win-kartu" aria-label="Kartu 24">
+            <div class="titlebar"><span class="t">kartu-24.exe</span></div>
+            <div class="new-body">
+              <div class="game-head">
+                <span class="game-mark n" aria-hidden="true">24</span>
+                <div>
+                  <div class="game-tag">MULTIPLAYER &middot; BUZZER HP</div>
+                  <div class="game-title">Kartu 24</div>
+                </div>
+              </div>
+              <p style="margin-top:16px">Empat kartu angka 1&ndash;10, operasi + &minus; &times; &divide;, targetnya tepat 24. Yang nemu caranya pencet buzzer di HP &mdash; lalu jelaskan hitungannya di depan semua orang.</p>
+              <p style="margin-top:12px">Sampai 12 pemain dalam satu room. Hati-hati: pencet terakhir bisa menunjuk satu orang buat menjelaskan, dan yang gagal menjelaskan yang kalah.</p>
+              <a class="play-btn" href="./game-24.html" target="_blank" rel="noopener">Main Kartu 24 <span aria-hidden="true">&rarr;</span></a>
             </div>
-          </div>
-
-          <div class="prop-copy">
-            <h2>Kartu 24</h2>
-            <p class="card-desc">Adu cepat jadi 24</p>
-            <div class="tag-row">
-              <span class="tag-chip tag-felt">3-6 menit</span>
-              <span class="tag-chip tag-felt">3+ pemain</span>
-            </div>
-            <a id="play-game24" class="play-btn btn-vermilion" href="./game-24.html">Main Kartu 24</a>
-          </div>
+            <span class="resize-handle"></span>
+          </section>
         </div>
-      </article>
-    </section>
+      </div>
+    </main>
 
-    <footer class="hub-foot">
-      <p id="server-hint" class="server-hint"></p>
-    </footer>
-  </main>
-  <script>/*JS*/</script>
+    <nav id="dock" aria-label="Ikon desktop">
+      <button class="dock-item" type="button" data-dock="win-main">
+        <svg viewBox="0 0 48 36" fill="#fbf6ea" stroke="currentColor" stroke-width="2.5"><path d="M6 20 24 5l18 15"/><path d="M12 17v15h24V17"/><path d="M20 32v-9h8v9" fill="none"/></svg>
+        <span>Beranda</span>
+      </button>
+      <button class="dock-item" type="button" data-dock="win-detektif">
+        <svg viewBox="0 0 48 36" fill="#fbf6ea" stroke="currentColor" stroke-width="2.5"><circle cx="20" cy="16" r="11"/><path d="M28 24l11 9" fill="none"/><path d="M20 10v7M20 21v.5" fill="none" stroke-linecap="round"/></svg>
+        <span>Detektif</span>
+      </button>
+      <button class="dock-item" type="button" data-dock="win-kartu">
+        <svg viewBox="0 0 48 36" fill="#fbf6ea" stroke="currentColor" stroke-width="2.5"><rect x="7" y="5" width="20" height="27" rx="3" transform="rotate(-7 17 18)"/><rect x="23" y="5" width="20" height="27" rx="3" transform="rotate(7 33 18)"/></svg>
+        <span>Kartu 24</span>
+      </button>
+      <button class="dock-item" type="button" id="dock-about">
+        <svg viewBox="0 0 48 36" fill="#fbf6ea" stroke="currentColor" stroke-width="2.5"><path d="M14 2h16l8 8v24H14z"/><path d="M30 2v8h8M19 17h14M19 23h14M19 29h9" fill="none"/></svg>
+        <span>Tentang</span>
+      </button>
+    </nav>
+
+    <div class="popup-wrap" id="popup-wrap">
+      <section class="window popup" role="dialog" aria-modal="true" aria-labelledby="popup-title">
+        <div class="titlebar"><button class="closebox" id="popup-close" type="button" aria-label="Tutup jendela" style="cursor:pointer"></button><span class="t" id="popup-title">Tentang Coping Corner</span><span style="width:17px"></span></div>
+        <div class="win-body" id="popup-body"></div>
+        <span class="resize-handle"></span>
+      </section>
+    </div>
+
+    <div id="boot" aria-hidden="true">
+      <div>
+        <div class="boot-logo">coping <em>corner</em></div>
+        <div class="boot-sub">SUDUT REHAT MAHASISWA</div>
+        <div class="boot-bar"><div class="boot-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Desk control bar -->
+  <nav id="controlbar" aria-label="Kontrol komputer">
+    <button id="btn-wake" type="button">Masuk Layar <kbd>Z</kbd></button>
+    <button id="btn-theme" type="button">Tema <kbd>T</kbd></button>
+    <div>
+      <button class="switch" id="btn-night" type="button" aria-label="Ganti siang dan malam" aria-pressed="false"><span class="knob" id="night-knob"><svg class="ico-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/></svg><svg class="ico-moon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></span></button>
+      <kbd>N</kbd>
+    </div>
+    <div class="vol-wrap">
+      <button class="speaker" type="button" data-mute aria-label="Bisukan atau bunyikan"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9H3z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="mute-x" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="display:none"/></svg></button>
+      <input class="vol" type="range" min="0" max="100" value="70" aria-label="Volume suara">
+    </div>
+  </nav>
+</div>
+<script>/*JS*/</script>
 </body>
 </html>
